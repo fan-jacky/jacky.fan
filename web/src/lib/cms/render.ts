@@ -1,5 +1,6 @@
 import { getContents, hasProjectGridBlock } from './blocks';
 import { fetchPage, fetchProjectGridItems, buildPageMeta, defaultMeta } from './pages';
+import { escapeHtml, attr } from './rich-text';
 import type { PageDocument, PageMeta } from './types';
 
 export type RenderedCmsPage = {
@@ -33,8 +34,8 @@ export function cmsNotConfiguredContent(): string {
 export function projectNotFoundContent(message: string, linkHref: string, linkLabel: string, linkClass = 'btn btn-primary'): string {
   return (
     `<div class="min-h-screen w-screen flex flex-col gap-4 items-center justify-center">` +
-    `<p class="text-xl md:text-2xl w-fit">${message}</p>` +
-    `<a href="${linkHref}" class="${linkClass}">${linkLabel}</a>` +
+    `<p class="text-xl md:text-2xl w-fit">${escapeHtml(message)}</p>` +
+    `<a href="${attr(linkHref)}" class="${attr(linkClass)}">${escapeHtml(linkLabel)}</a>` +
     `</div>`
   );
 }

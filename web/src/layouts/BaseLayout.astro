@@ -90,13 +90,17 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
         id="main-content"
         class:list={['page-shell__content', 'portfolio-main', reserveNavbarHeight && 'page']}
         tabindex="-1"
-        data-lp-type={lpType}
-        data-lp-url={lpUrl}
-        data-lp-depth={lpType ? String(lpDepth) : undefined}
-        data-lp-server={lpType ? (import.meta.env.PUBLIC_PAYLOAD_CMS_URL ?? '') : undefined}
       >
-        {lpInitial !== undefined && lpType && <script type="application/json" id="lp-initial" set:html={JSON.stringify(lpInitial).replace(/</g, '\\u003c')} />}
-        <slot />
+        <div
+          id="cms-content"
+          data-lp-type={lpType}
+          data-lp-url={lpUrl}
+          data-lp-depth={lpType ? String(lpDepth) : undefined}
+          data-lp-server={lpType ? (import.meta.env.PUBLIC_PAYLOAD_CMS_URL ?? '') : undefined}
+        >
+          {lpInitial !== undefined && lpType && <script type="application/json" id="lp-initial" set:html={JSON.stringify(lpInitial).replace(/</g, '\\u003c')} />}
+          <slot />
+        </div>
       </div>
       <Footer siteSetting={siteSetting} />
     </main>

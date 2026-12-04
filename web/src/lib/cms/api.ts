@@ -37,6 +37,14 @@ export function getPayloadCmsUrl(): string | null {
 
   if (configuredUrl) return configuredUrl;
 
+  // In the browser (live preview) the server-only PAYLOAD_CMS_URL is not
+  // inlined, and an empty PUBLIC_PAYLOAD_CMS_URL means same-origin. Fall back
+  // to the current origin so live-preview /api requests resolve through Caddy
+  // or the Astro/Vite proxy.
+  if (typeof window !== 'undefined') {
+    return window.location.origin;
+  }
+
   if (!isProduction()) {
     return DEFAULT_DEV_PAYLOAD_CMS_URL;
   }

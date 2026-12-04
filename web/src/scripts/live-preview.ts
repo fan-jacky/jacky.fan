@@ -28,9 +28,13 @@ function readConfig(): LpConfig | null {
   if (!container) return null;
 
   const type = container.dataset.lpType as 'page' | 'project' | undefined;
-  const serverURL = container.dataset.lpServer;
+  if (!type) return null;
+
+  // An empty PUBLIC_PAYLOAD_CMS_URL means same-origin (Caddy in production,
+  // the Astro/Vite proxy in development). In that case the admin iframe posts
+  // events from this same origin, which is also the API origin.
+  const serverURL = container.dataset.lpServer || window.location.origin;
   const depth = parseInt(container.dataset.lpDepth ?? '3', 10);
-  if (!type || serverURL === undefined) return null;
 
   let initialData: any = null;
   const initialJson = document.getElementById('lp-initial');
