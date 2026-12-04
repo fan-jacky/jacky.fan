@@ -11,6 +11,12 @@ permissions:
 
 env:
   IMAGE_NAME: ghcr.io/fan-jacky/v2.jacky.fan
+  # The static site is rendered against a live CMS at build time (see SPEC.md),
+  # so CI must run `astro build` before the nginx image copies `web/dist`.
+  # Override these with repository variables when the CMS lives elsewhere.
+  PAYLOAD_CMS_URL: ${{ vars.PAYLOAD_CMS_URL || 'https://jacky.fan' }}
+  PUBLIC_PAYLOAD_CMS_URL: ${{ vars.PUBLIC_PAYLOAD_CMS_URL || '' }}
+  GA_ID: ${{ vars.GA_ID || '' }}
 
 jobs:
   build-and-push:
@@ -18,6 +24,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter @jacky-fan/web...
+
+      - name: Build static site
+        run: pnpm -C web build
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3

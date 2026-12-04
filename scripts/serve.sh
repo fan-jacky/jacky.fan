@@ -4,8 +4,25 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-WEB_PORT=3000
-CMS_PORT=${CMS_HOST_PORT:-3001}
+# Resolve a setting the way Compose does: shell environment first, then the
+# root .env file. Caddy publishes on HOST_PORT, not the web container port.
+read_setting() {
+  local key="$1"
+  local value="${!key:-}"
+
+  if [[ -z "$value" && -f "$ROOT_DIR/.env" ]]; then
+    value="$(grep -E "^[[:space:]]*${key}[[:space:]]*=" "$ROOT_DIR/.env" | tail -n 1 | cut -d= -f2- | tr -d '[:space:]')"
+    value="${value%\"}"; value="${value#\"}"
+    value="${value%\'}"; value="${value#\'}"
+  fi
+
+  printf '%s' "$value"
+}
+
+PUBLIC_PORT="$(read_setting HOST_PORT)"
+PUBLIC_PORT="${PUBLIC_PORT:-3000}"
+CMS_PORT="$(read_setting CMS_HOST_PORT)"
+CMS_PORT="${CMS_PORT:-3001}"
 
 if [[ -t 1 ]]; then
   BLUE=$'\033[0;34m'
@@ -68,8 +85,8 @@ PAYLOAD_CMS_URL="http://127.0.0.1:$CMS_PORT" \
   pnpm -C web build
 ok "Static site build completed."
 
-ok "Site:  http://localhost:$WEB_PORT"
-ok "Admin: http://localhost:$WEB_PORT/admin (proxied)"
+ok "Site:  http://localhost:$PUBLIC_PORT"
+ok "Admin: http://localhost:$PUBLIC_PORT/admin (proxied)"
 
 log "Starting the full Caddy stack in the foreground..."
 docker compose up --build
