@@ -1,58 +1,91 @@
 services:
-  web:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    env_file:
-      - path: ./.env
-        required: false
-    ports:
-      - "${HOST_PORT:-3000}:3000"
-    restart: unless-stopped
-
-  cms:
-    build:
-      context: ./cms
-      dockerfile: Dockerfile
-    env_file:
-      - path: ./.env
-        required: false
-      - path: ./cms/.env
-        required: false
-    ports:
-      - "${CMS_HOST_PORT:-3001}:3000"
-    environment:
-      DATABASE_URL: mongodb://mongo:27017/payload
-      NODE_ENV: production
-      NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL:-https://cms.jacky.fan}
-      NEXT_PUBLIC_PAYLOAD_CMS_URL: ${NEXT_PUBLIC_PAYLOAD_CMS_URL:-http://localhost:${CMS_HOST_PORT:-3001}}
-    depends_on:
-      mongo:
-        condition: service_healthy
-    volumes:
-      - cms_media:/app/media
-    extra_hosts:
-      - "rpi5-1:host-gateway"
-    restart: unless-stopped
-
-  mongo:
+  # ── MongoDB ──────────────────────────────────────────────────────────────────
+  mongodb:
     image: mongo:7.0
-    ports:
-      - "${MONGO_HOST_PORT:-27017}:27017"
+    restart: unless-stopped
     command:
       - --storageEngine=wiredTiger
     volumes:
       - mongo_data:/data/db
+    ports:
+      # Host port comes from .env (MONGO_HOST_PORT); container port is fixed.
+      # Loopback-only: backups and debugging use the host, nothing off-host
+      # needs direct database access.
+      - "127.0.0.1:${MONGO_HOST_PORT:-27017}:27017"
     healthcheck:
       test: ["CMD-SHELL", "echo 'db.runCommand({ ping: 1 }).ok' | mongosh localhost:27017/test --quiet"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 10s
-    extra_hosts:
-      - "rpi5-1:host-gateway"
+    networks:
+      - jackyfan_network
+
+  # ── Payload CMS ───────────────────────────────────────────────────────────────
+  cms:
+    build:
+      context: ./cms
+      dockerfile: Dockerfile
     restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    env_file:
+      - path: ./cms/.env
+        required: false
+    environment:
+      DATABASE_URL: mongodb://mongodb:27017/payload
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      # Public origin of the site (site + /admin share it through the proxy).
+      # Payload uses it for absolute URLs, CORS/CSRF and admin redirects.
+      PAYLOAD_SERVER_URL: ${PAYLOAD_PUBLIC_SITE_URL:-http://localhost:3000}
+      # URL the live-preview iframe loads in the public site.
+      LIVE_PREVIEW_URL: ${PAYLOAD_PUBLIC_SITE_URL:-http://localhost:3000}
+      # PAYLOAD_SECRET is supplied by cms/.env (env_file), not the root .env.
+    volumes:
+      - cms_media:/app/media
+    ports:
+      # Loopback-only debug port: the public entry is the Caddy proxy, which
+      # publishes /admin and /api on HOST_PORT.
+      - "127.0.0.1:${CMS_HOST_PORT:-3001}:3000"
+    networks:
+      - jackyfan_network
+
+  # ── Static Astro site ─────────────────────────────────────────────────────────
+  # Serves the prebuilt web/dist output. Build it first: `pnpm serve`
+  # (scripts/serve.sh) runs `pnpm -C web build` against a reachable CMS.
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - cms
+    networks:
+      - jackyfan_network
+
+  # ── Single-origin reverse proxy ───────────────────────────────────────────────
+  # One port for everything: /admin, /_next and /api go to the CMS, everything
+  # else to the static site. See Caddyfile.
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+      - cms
+    ports:
+      # The only port published on 0.0.0.0.
+      - "${HOST_PORT:-3000}:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - jackyfan_network
 
 volumes:
-  cms_media:
   mongo_data:
+  cms_media:
+
+networks:
+  jackyfan_network:
+    driver: bridge

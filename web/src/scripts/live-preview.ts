@@ -30,7 +30,7 @@ function readConfig(): LpConfig | null {
   const type = container.dataset.lpType as 'page' | 'project' | undefined;
   const serverURL = container.dataset.lpServer;
   const depth = parseInt(container.dataset.lpDepth ?? '3', 10);
-  if (!type || !serverURL) return null;
+  if (!type || serverURL === undefined) return null;
 
   let initialData: any = null;
   const initialJson = document.getElementById('lp-initial');

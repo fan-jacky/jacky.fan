@@ -1,0 +1,32 @@
+# Single-origin routing for the jacky.fan stack.
+#
+# One public port serves both the static site and the CMS:
+#
+#   http://<host>:3000/          -> Astro static site (web:3000, nginx)
+#   http://<host>:3000/admin     -> Payload admin (cms:3000)
+#   http://<host>:3000/api/*     -> Payload REST API + media files (cms:3000)
+#   http://<host>:3000/_next/*   -> Next.js assets for the admin (cms:3000)
+#
+# `astro dev` reaches the same URLs through the Vite proxy configured in
+# web/astro.config.mjs, so local development and production use one origin.
+:80 {
+	encode zstd gzip
+
+	handle /admin* {
+		reverse_proxy cms:3000
+	}
+
+	# Payload's admin is a Next.js app; its bundles are served from /_next.
+	handle /_next/* {
+		reverse_proxy cms:3000
+	}
+
+	handle /api/* {
+		reverse_proxy cms:3000
+	}
+
+	# Everything else is the static Astro site.
+	handle {
+		reverse_proxy web:3000
+	}
+}

@@ -26,10 +26,12 @@ export interface Props {
   lpInitial?: unknown;
 }
 
+const defaultOgImage = new URL('/api/media/file/jackyfan-og-v4.png', Astro.site).toString();
+
 const {
   title,
   description,
-  ogImage = 'http://rpi5-1:3011/api/media/file/jackyfan-og-v4.png',
+  ogImage = defaultOgImage,
   reserveNavbarHeight = true,
   lpType,
   lpUrl,
@@ -91,7 +93,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
         data-lp-type={lpType}
         data-lp-url={lpUrl}
         data-lp-depth={lpType ? String(lpDepth) : undefined}
-        data-lp-server={lpType ? (import.meta.env.PUBLIC_PAYLOAD_CMS_URL ?? import.meta.env.PAYLOAD_CMS_URL ?? 'http://localhost:3001') : undefined}
+        data-lp-server={lpType ? (import.meta.env.PUBLIC_PAYLOAD_CMS_URL ?? '') : undefined}
       >
         {lpInitial !== undefined && lpType && <script type="application/json" id="lp-initial" set:html={JSON.stringify(lpInitial).replace(/</g, '\\u003c')} />}
         <slot />

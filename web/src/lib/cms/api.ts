@@ -44,55 +44,37 @@ export function getPayloadCmsUrl(): string | null {
   return null;
 }
 
+/**
+ * Origin baked into browser-facing URLs (media, live preview). Only the
+ * PUBLIC_* variable qualifies: PAYLOAD_CMS_URL is a server-only address and must
+ * never leak into generated HTML. Empty means same-origin.
+ */
 export function getPayloadCmsPublicUrl(): string | null {
-  const configuredUrl = normalizeBaseUrl(
-    readEnv('PUBLIC_PAYLOAD_CMS_URL') ?? readEnv('PAYLOAD_CMS_URL'),
-  );
-
-  if (configuredUrl) return configuredUrl;
-
-  if (!isProduction()) {
-    return DEFAULT_DEV_PAYLOAD_CMS_URL;
-  }
-
-  return null;
+  return normalizeBaseUrl(readEnv('PUBLIC_PAYLOAD_CMS_URL'));
 }
 
-export function resolvePayloadMediaUrl(url: string, options?: { publicOrigin?: boolean }): string {
+export function resolvePayloadMediaUrl(url: string): string {
   if (!url) return '';
 
-  const serverBaseUrl = getPayloadCmsUrl();
   const publicBaseUrl = getPayloadCmsPublicUrl();
-  const preferredBaseUrl = options?.publicOrigin ? publicBaseUrl : publicBaseUrl ?? serverBaseUrl;
 
-  if (!preferredBaseUrl) return url;
+  // No public CMS origin configured: keep Payload's relative /api/... path so
+  // the browser resolves it against the current origin (Caddy in production,
+  // the Vite proxy in development).
+  if (!publicBaseUrl) return url;
 
   try {
-    const preferredOrigin = new URL(preferredBaseUrl).origin;
+    const publicOrigin = new URL(publicBaseUrl).origin;
 
     if (url.startsWith('http://') || url.startsWith('https://')) {
       const mediaUrl = new URL(url);
 
-      // If a public base URL is configured, always rewrite the origin to it
-      if (publicBaseUrl) {
-        const publicOrigin = new URL(publicBaseUrl).origin;
-        if (mediaUrl.origin !== publicOrigin) {
-          return `${publicOrigin}${mediaUrl.pathname}${mediaUrl.search}${mediaUrl.hash}`;
-        }
-      }
-
-      // If the server base URL differs from preferred, rewrite
-      if (serverBaseUrl) {
-        const serverOrigin = new URL(serverBaseUrl).origin;
-        if (mediaUrl.origin === serverOrigin && mediaUrl.origin !== preferredOrigin) {
-          return `${preferredOrigin}${mediaUrl.pathname}${mediaUrl.search}${mediaUrl.hash}`;
-        }
-      }
-
-      return mediaUrl.toString();
+      return mediaUrl.origin === publicOrigin
+        ? mediaUrl.toString()
+        : `${publicOrigin}${mediaUrl.pathname}${mediaUrl.search}${mediaUrl.hash}`;
     }
 
-    return new URL(url, preferredBaseUrl).toString();
+    return new URL(url, publicBaseUrl).toString();
   } catch {
     return url;
   }
