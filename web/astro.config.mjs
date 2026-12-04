@@ -16,11 +16,14 @@ export default defineConfig({
   vite: {
     server: {
       // Production uses Caddy for the same single-origin route split.
+      // Keep the original Host header (changeOrigin: false) so Next.js sees
+      // localhost:3000. Rewriting it to :3001 makes Next reject admin Server
+      // Actions ("x-forwarded-host ... does not match origin").
       proxy: {
-        '/admin': { target: CMS_DEV_URL, changeOrigin: true },
-        '/_next': { target: CMS_DEV_URL, changeOrigin: true, ws: true },
-        '/api': { target: CMS_DEV_URL, changeOrigin: true },
-        '/__nextjs': { target: CMS_DEV_URL, changeOrigin: true },
+        '/admin': { target: CMS_DEV_URL, changeOrigin: false },
+        '/_next': { target: CMS_DEV_URL, changeOrigin: false, ws: true },
+        '/api': { target: CMS_DEV_URL, changeOrigin: false },
+        '/__nextjs': { target: CMS_DEV_URL, changeOrigin: false },
       },
     },
   },
