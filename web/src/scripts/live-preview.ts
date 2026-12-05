@@ -11,13 +11,13 @@ import { subscribe } from '@payloadcms/live-preview';
 import { getContents, hasProjectGridBlock, bgHeading } from '../lib/cms/blocks';
 import { renderProjectDetail } from '../lib/cms/project-detail';
 import { fetchProjectGridItems } from '../lib/cms/pages';
-import type { PageDocument } from '../lib/cms/types';
+import type { PageDocument, ProjectGridItem } from '../lib/cms/types';
 
 type LpConfig = {
   type: 'page' | 'project';
   serverURL: string;
   depth: number;
-  initialData: any;
+  initialData: unknown;
 };
 
 function readConfig(): LpConfig | null {
@@ -36,7 +36,7 @@ function readConfig(): LpConfig | null {
   const serverURL = container.dataset.lpServer || window.location.origin;
   const depth = parseInt(container.dataset.lpDepth ?? '3', 10);
 
-  let initialData: any = null;
+  let initialData: unknown = null;
   const initialJson = document.getElementById('lp-initial');
   if (initialJson?.textContent) {
     try {
@@ -49,7 +49,7 @@ function readConfig(): LpConfig | null {
   return { type, serverURL, depth, initialData: initialData ?? {} };
 }
 
-let projectGridItems: any[] | null = null;
+let projectGridItems: ProjectGridItem[] | null = null;
 
 async function renderPage(data: PageDocument): Promise<string> {
   if (hasProjectGridBlock(data.contents) && projectGridItems === null) {
@@ -78,7 +78,7 @@ async function start() {
   const container = document.getElementById('cms-content');
   if (!container) return;
 
-  const render = async (data: any) => {
+  const render = async (data: PageDocument) => {
     try {
       const html = config.type === 'project'
         ? renderProjectDetail(data)
@@ -94,9 +94,9 @@ async function start() {
   subscribe({
     serverURL: config.serverURL,
     depth: config.depth,
-    initialData: config.initialData,
-    callback: (data: any) => {
-      void render(data);
+    initialData: config.initialData as Record<string, unknown>,
+    callback: (data: unknown) => {
+      void render(data as PageDocument);
     },
   });
 }

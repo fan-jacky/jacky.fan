@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 import fs from 'fs'
 import path from 'path'
 import configPromise from '../payload.config'
+import type { Page } from '../payload-types'
 
 const icons: [string, string][] = [
   ['React', 'react.svg'],
@@ -79,16 +80,21 @@ export async function seedTechIcons() {
   }
 
   const homePage = pages.docs[0]
-  const contents = [...(homePage.contents || [])]
+  const contents: Record<string, unknown>[] = Array.isArray(homePage.contents)
+    ? [...(homePage.contents as Record<string, unknown>[])]
+    : []
 
   // Find and update the tech stack section
   let updated = false
   for (let i = 0; i < contents.length; i++) {
-    const block = contents[i] as any
+    const block = contents[i]
     if (block.blockType === 'pageTechStackSection') {
-      const items = block.items || []
-      const updatedItems = items.map((item: any) => {
-        const iconId = iconMap.get(item.name)
+      const items = Array.isArray(block.items)
+        ? (block.items as Record<string, unknown>[])
+        : []
+      const updatedItems = items.map((item) => {
+        const name = typeof item.name === 'string' ? item.name : ''
+        const iconId = iconMap.get(name)
         if (iconId) {
           return { ...item, icon: iconId }
         }
@@ -107,7 +113,7 @@ export async function seedTechIcons() {
   await payload.update({
     collection: 'pages',
     id: homePage.id,
-    data: { contents },
+    data: { contents: contents as Page['contents'] },
     overrideAccess: true,
   })
 

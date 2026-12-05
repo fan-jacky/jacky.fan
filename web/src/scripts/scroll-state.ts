@@ -9,7 +9,7 @@ const state = {
     limit: { x: 0, y: 0 },
     scroll: { x: 0, y: 0 },
   } as ScrollPos,
-  instance: null as any,
+  instance: null as unknown,
 };
 
 const listeners = new Set<() => void>();
@@ -23,11 +23,11 @@ export function getScrollPos(): ScrollPos {
   return state.scrollPos;
 }
 
-export function setLocoInstance(instance: any) {
+export function setLocoInstance(instance: unknown) {
   state.instance = instance;
 }
 
-export function getLocoInstance() {
+export function getLocoInstance(): unknown {
   return state.instance;
 }
 

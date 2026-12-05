@@ -1,5 +1,6 @@
 import { resolvePayloadMediaUrl } from './api';
 import { getRichTextBlocks, richTextNodes, attr } from './rich-text';
+import { asArray, asBoolean, asRecord, asString, blockType, type CmsRecord } from './values';
 import type { ProjectGridItem } from './types';
 
 // ── Shared section primitives (ports of React components) ──────────
@@ -26,11 +27,15 @@ function countUp(end: number, suffix = ''): string {
     return `<div data-countup="${end}" data-countup-suffix="${attr(suffix)}" style="${style}">0${attr(suffix)}</div>`;
 }
 
-function heading(topTitle?: string | null, leftTitle?: string | null, rightTitle?: string | null, colorReverse?: boolean | null): string {
-    const eyebrow = topTitle
+function escapeText(value: unknown): string {
+    return attr(value);
+}
+
+function heading(topTitle?: unknown, leftTitle?: unknown, rightTitle?: unknown, colorReverse?: unknown): string {
+    const eyebrow = asString(topTitle)
         ? `<span class="heading-block__eyebrow"><hr class="heading-block__rule" />${escapeText(topTitle)}</span>`
         : '';
-    const parts = colorReverse
+    const parts = asBoolean(colorReverse)
         ? `<span class="heading-block__text">${escapeText(leftTitle ?? '')}</span> <span class="heading-block__accent">${escapeText(rightTitle ?? '')}</span>`
         : `<span class="heading-block__accent">${escapeText(leftTitle ?? '')}</span> <span class="heading-block__text">${escapeText(rightTitle ?? '')}</span>`;
     return `<h2 class="heading-block">${eyebrow}${parts}</h2>`;
@@ -40,10 +45,6 @@ function bgHeading(title = ''): string {
     const words = title.split(' ');
     const lines = words.map((word) => `<span class="bg-heading__line">${escapeText(word)}</span>`).join('');
     return `<div class="bg-heading" aria-hidden="true"><span class="bg-heading__text">${lines}</span></div>`;
-}
-
-function escapeText(value: string | null | undefined): string {
-    return attr(value);
 }
 
 // ── Inline SVG icons (ported from getContent.tsx) ───────────────────
@@ -72,34 +73,39 @@ const ClockIcon = () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 
 const ArrowSmallDownIcon = () => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon" class="h-6 w-6 text-content -rotate-90"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m0 0 6.75-6.75M12 19.5l-6.75-6.75" /></svg>';
 
-function SocialIcon(label?: string | null): string {
-    switch (label) {
+function SocialIcon(label?: unknown): string {
+    const text = asString(label);
+    switch (text) {
         case 'GitHub': return GitHubIcon();
         case 'LinkedIn': return LinkedInIcon();
         case 'Blog': return BlogIcon();
-        default: return `<span>${escapeText(label?.slice(0, 2).toUpperCase())}</span>`;
+        default: return `<span>${escapeText(text.slice(0, 2).toUpperCase())}</span>`;
     }
 }
 
-function ContactMethodIcon(label?: string | null): string {
-    switch (label) {
+function ContactMethodIcon(label?: unknown): string {
+    const text = asString(label);
+    switch (text) {
         case 'Email': return EmailIcon();
         case 'GitHub': return GitHubIcon();
         case 'LinkedIn': return LinkedInIcon();
         case 'Blog': return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5v-15A2.5 2.5 0 016.5 2H20v20H6.5a2.5 2.5 0 01-2.5-2.5z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg>';
-        default: return `<span>${escapeText(label?.slice(0, 1))}</span>`;
+        default: return `<span>${escapeText(text.slice(0, 1))}</span>`;
     }
 }
 
-function CardGridIcon(tone?: string, title?: string | null): string | null {
-    if (tone === 'dark') {
-        if (title?.includes('Photography')) return PhotographyIcon();
-        if (title?.includes('Hosting')) return ServerIcon();
+function CardGridIcon(tone?: unknown, title?: unknown): string | null {
+    const toneText = asString(tone);
+    const titleText = asString(title);
+
+    if (toneText === 'dark') {
+        if (titleText.includes('Photography')) return PhotographyIcon();
+        if (titleText.includes('Hosting')) return ServerIcon();
     }
 
-    if (title?.includes('Clean')) return CleanCodeIcon();
-    if (title?.includes('Performance')) return LightningIcon();
-    if (title?.includes('Learning')) return ClockIcon();
+    if (titleText.includes('Clean')) return CleanCodeIcon();
+    if (titleText.includes('Performance')) return LightningIcon();
+    if (titleText.includes('Learning')) return ClockIcon();
 
     return null;
 }
@@ -200,28 +206,28 @@ function homeFeaturedProjects(projects: ProjectGridItem[] = []): string {
 
 // ── Block renderer ──────────────────────────────────────────────────
 
-function getSectionToneClass(tone?: string) {
-    if (tone === 'dark') return 'slide slide--dark';
-    if (tone === 'tinted') return 'slide slide--tinted';
+function getSectionToneClass(tone?: unknown) {
+    const value = asString(tone);
+    if (value === 'dark') return 'slide slide--dark';
+    if (value === 'tinted') return 'slide slide--tinted';
     return 'slide';
 }
 
-function renderButtonLink(text?: string | null, url?: string | null, external?: boolean | null, className = 'btn btn-primary'): string {
-    if (!text || !url) return '';
+function renderButtonLink(text?: unknown, url?: unknown, external?: unknown, className = 'btn btn-primary'): string {
+    const label = asString(text);
+    const href = asString(url);
+    if (!label || !href) return '';
 
-    if (external) {
-        return `<a href="${attr(url)}" class="${className}" target="_blank" rel="noopener noreferrer">${escapeText(text)}</a>`;
+    if (asBoolean(external)) {
+        return `<a href="${attr(href)}" class="${className}" target="_blank" rel="noopener noreferrer">${escapeText(label)}</a>`;
     }
 
-    return `<a href="${attr(url)}" class="${className}">${escapeText(text)}</a>`;
+    return `<a href="${attr(href)}" class="${className}">${escapeText(label)}</a>`;
 }
 
-export function hasProjectGridBlock(data: any[] | null | undefined): boolean {
-    if (!data || !Array.isArray(data)) return false;
-
-    return data.some((block: any) => {
-        const type = block?.__component ?? block?.blockType;
-
+export function hasProjectGridBlock(data: unknown[] | null | undefined): boolean {
+    return asArray(data).some((value) => {
+        const type = blockType(value);
         return type === 'page.project-grid' || type === 'pageProjectGrid';
     });
 }
@@ -231,381 +237,469 @@ export type GetContentsOptions = {
     pageUrl?: string;
 };
 
-export function getContents(data: any[] | null | undefined, options: GetContentsOptions = {}): string {
-    if (!data || !Array.isArray(data)) return '';
+type BlockContext = {
+    items: unknown[];
+    index: number;
+    options: GetContentsOptions;
+};
+
+type BlockResult = { html: string; consumedNext?: boolean };
+
+function renderRichTextBlock(block: CmsRecord): BlockResult {
+    const classes = [
+        'prose max-w-none',
+        'prose-p:text-md prose-p:md:text-xl prose-p:md:8 prose-p:!leading-8 prose-p:text-base-content',
+        'prose-h2:text-xl prose-h2:md:text-3xl prose-h2:font-bold prose-h2:mt-8 prose-h2:md:mt-16 prose-h2:mb-4 prose-h2:md:mb-8',
+        'prose-h3:text-lg prose-h3:md:text-2xl prose-h3:font-bold prose-h3:mt-8 prose-h3:md:mt-16 prose-h3:mb-4 prose-h3:md:mb-8',
+        'prose-ul:list-disc prose-ul:text-md prose-ul:md:text-xl prose-ul:ps-8 prose-ul:!leading-8 prose-ul:mb-4 prose-ul:md:mb-8 prose-ul:text-base-content',
+        'prose-li:m-0 prose-li:p-0',
+        'prose-a:link prose-a:link-primary',
+    ].join(' ');
+
+    const inner = richTextNodes(block.content).map((content) => getRichTextBlocks(content)).join('');
+    return { html: sectionContainer(fadeReveal(`<div class="rich-content ${classes}">${inner}</div>`)) };
+}
+
+function renderHeadingBlock(block: CmsRecord): BlockResult {
+    return {
+        html: sectionContainer(
+            fadeReveal(heading(block.topTitle, block.leftTitle, block.rightTitle, block.colorReverse)),
+            { bottomSpacing: false },
+        ),
+    };
+}
+
+function renderButtonBlock(block: CmsRecord, ctx: BlockContext): BlockResult {
+    const previous = asRecord(ctx.items[ctx.index - 1]);
+    if (ctx.options.pageUrl === '/' && blockType(previous) === 'pageHeroSection') {
+        return { html: '' };
+    }
+
+    const buttonContent = `${escapeText(block.name)}${ArrowSmallDownIcon()}`;
+
+    if (asBoolean(block.external)) {
+        return {
+            html: sectionContainer(
+                fadeReveal(`<a href="${attr(block.url)}" class="btn btn-primary" target="_blank" rel="noopener noreferrer">${buttonContent}</a>`),
+                { topSpacing: false, bottomSpacing: false },
+            ),
+        };
+    }
+
+    return { html: sectionContainer(fadeReveal(`<a href="${attr(block.url)}" class="btn btn-primary">${buttonContent}</a>`)) };
+}
+
+function renderProjectGridBlock(block: CmsRecord, ctx: BlockContext): BlockResult {
+    const label = asString(block.label);
+    const title = asString(block.title);
+    const subtitle = asString(block.subtitle);
+    const topPadding = asBoolean(block.topPadding);
+    const projects = ctx.options.pageUrl === '/'
+        ? homeFeaturedProjects(ctx.options.projectGridItems ?? [])
+        : projectGrid(ctx.options.projectGridItems ?? []);
+
+    return {
+        html:
+            `<section class="slide slide--tinted"${topPadding ? ' style="padding-top: 9rem"' : ''}>` +
+            `<div class="${topPadding ? 'geo-circle sm' : 'geo-circle md'}"${topPadding ? ' style="top: 10%; right: 8%"' : ''}></div>` +
+            `<div class="container">` +
+            `${label ? `<span class="slide__label reveal">${escapeText(label)}</span>` : ''}` +
+            `${title ? (topPadding ? `<h1 class="slide__headline reveal">${escapeText(title)}</h1>` : `<h2 class="slide__headline reveal">${escapeText(title)}</h2>`) : ''}` +
+            `${subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 3rem">${escapeText(subtitle)}</p>` : ''}` +
+            `${projects}` +
+            `</div></section>`,
+    };
+}
+
+function renderThreeDLetterBlock(block: CmsRecord): BlockResult {
+    if (!asBoolean(block.enable)) return { html: '' };
+
+    return {
+        html: '<div data-letter3d class="!hidden xl:!grid place-items-center h-full w-2/3 absolute -right-[20vw] -z-10"><div class="w-full h-full float-y"><div class="letter3d-canvas w-full h-full"></div></div></div>',
+    };
+}
+
+function renderHeroBlock(block: CmsRecord, ctx: BlockContext): BlockResult {
+    if (ctx.options.pageUrl === '/') {
+        const nextBlock = asRecord(ctx.items[ctx.index + 1]);
+        const secondaryCta = blockType(nextBlock) === 'pageButton' ? nextBlock : null;
+
+        const secondaryBtn = secondaryCta
+            ? `<a href="${attr(secondaryCta.url)}" class="btn btn-outline" style="margin-left: 0.75rem">${escapeText(secondaryCta.name)}</a>`
+            : '';
+
+        return {
+            html:
+                `<section class="slide hero-slide">` +
+                `<div class="hero-graphic"><div class="outer"></div><div class="mid"></div><div class="inner"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>` +
+                `<div class="container"><div class="hero-content">` +
+                `<span class="slide__label">Frontend Developer · Hong Kong</span>` +
+                `<h1>${escapeText(block.title)}</h1>` +
+                `<p class="slide__subtitle" style="margin-bottom: 2rem">${escapeText(block.desc)}</p>` +
+                `<div class="reveal"><a href="${attr(block.arrowLink)}" class="btn btn-primary">${escapeText(block.arrowText)} <span>→</span></a>${secondaryBtn}</div>` +
+                `</div></div>` +
+                `<div class="hero-scroll"><span>Scroll</span><div class="hero-scroll-line"></div></div>` +
+                `</section>`,
+            consumedNext: Boolean(secondaryCta),
+        };
+    }
+
+    const arrowText = asString(block.arrowText);
+    const arrowLink = asString(block.arrowLink);
+    const arrowBtn = arrowText && arrowLink
+        ? `<div class="reveal"><a href="${attr(arrowLink)}" class="btn btn-primary">${escapeText(arrowText)} <span>→</span></a></div>`
+        : '';
+
+    return {
+        html:
+            `<section class="slide" style="padding-top: 9rem">` +
+            `<div class="geo-circle sm" style="top: 15%; right: 6%"></div>` +
+            `<div class="container">` +
+            `<span class="slide__label reveal">${escapeText(block.title)}</span>` +
+            `<h1 class="slide__headline reveal">${escapeText(block.title)}</h1>` +
+            `<p class="slide__subtitle reveal" style="margin-bottom: 2rem">${escapeText(block.desc)}</p>` +
+            arrowBtn +
+            `</div></section>`,
+    };
+}
+
+function renderAboutMeBlock(block: CmsRecord): BlockResult {
+    const contents = richTextNodes(block.contents).map((content) => getRichTextBlocks(content)).join('');
+    const techs = asArray(block.techs);
+
+    const techStrip = techs.length > 0
+        ? fadeReveal(
+            `<div class="tech-strip-wrap" style="margin-top: 2.5rem"><div class="tech-strip">` +
+            [...techs, ...techs].map((tech) => {
+                const record = asRecord(tech);
+                const icon = asRecord(record.icon);
+                const iconUrl = asString(icon.url) ? resolvePayloadMediaUrl(asString(icon.url)) : '';
+                const iconHtml = iconUrl
+                    ? `<img src="${attr(iconUrl)}" alt="${attr(asString(icon.alt) || asString(record.title))}" width="24" height="24" />`
+                    : `<span>${escapeText(asString(record.title).slice(0, 1))}</span>`;
+                return `<div class="tech-item"><div class="tech-item-icon">${iconHtml}</div><span class="tech-item-name">${escapeText(record.title)}</span></div>`;
+            }).join('') +
+            `</div></div>`,
+        )
+        : '';
+
+    const btnText = asString(block.btnText);
+    const btnLinks = asString(block.btnLinks);
+    const btn = btnText && btnLinks
+        ? fadeReveal(`<div style="margin-top: 2rem"><a href="${attr(btnLinks)}" class="btn btn-primary">${escapeText(btnText)} <span>→</span></a></div>`)
+        : '';
+
+    return {
+        html:
+            `<section id="about" class="slide" style="padding-top: 9rem">` +
+            `<div class="geo-circle sm" style="top: 15%; right: 6%"></div>` +
+            `<div class="container">` +
+            fadeReveal(`<span class="slide__label">${escapeText(block.topTitle)}</span><h2 class="slide__headline">${escapeText(block.leftTitle)} ${escapeText(block.rightTitle)}</h2>`) +
+            fadeReveal(`<div class="about-bio">${contents}</div>`) +
+            techStrip +
+            btn +
+            `</div></section>`,
+    };
+}
+
+function renderStatsBlock(block: CmsRecord): BlockResult {
+    const items = asArray(block.items).map((raw) => {
+        const item = asRecord(raw);
+        const rawValue = asString(item.value);
+        const match = rawValue.match(/^(\d+)(\+?)$/);
+        const num = match ? parseInt(match[1], 10) : 0;
+        const suffix = match?.[2] ?? '';
+
+        const valueHtml = num > 0
+            ? countUp(num, suffix)
+            : `<div style="font-size: 4rem; font-weight: 800; color: var(--text-primary); letter-spacing: -0.04em; line-height: 1">${escapeText(rawValue)}</div>`;
+
+        return `<div>${valueHtml}<div class="stat-label">${escapeText(item.label)}</div></div>`;
+    }).join('');
+
+    const label = asString(block.label);
+    const title = asString(block.title);
+    const subtitle = asString(block.subtitle);
+
+    return {
+        html:
+            `<section class="slide">` +
+            `<div class="geo-circle sm"></div>` +
+            `<div class="container">` +
+            `${label ? `<span class="slide__label reveal">${escapeText(label)}</span>` : ''}` +
+            `${title ? `<h2 class="slide__headline reveal">${escapeText(title)}</h2>` : ''}` +
+            `${subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 3rem">${escapeText(subtitle)}</p>` : ''}` +
+            `<div class="stats-grid reveal-stagger">${items}</div>` +
+            `</div></section>`,
+    };
+}
+
+function renderTechStackBlock(block: CmsRecord): BlockResult {
+    const items = asArray(block.items).filter((raw) => asString(asRecord(raw).name));
+
+    const strip = [...items, ...items].map((raw) => {
+        const item = asRecord(raw);
+        const icon = asRecord(item.icon);
+        const iconUrl = asString(icon.url) ? resolvePayloadMediaUrl(asString(icon.url)) : '';
+        const iconHtml = iconUrl
+            ? `<img src="${attr(iconUrl)}" alt="${attr(asString(icon.alt) || asString(item.name))}" width="24" height="24" />`
+            : `<span>${escapeText(asString(item.name).slice(0, 1))}</span>`;
+        return `<div class="tech-item"><div class="tech-item-icon">${iconHtml}</div><span class="tech-item-name">${escapeText(item.name)}</span></div>`;
+    }).join('');
+
+    const label = asString(block.label);
+    const title = asString(block.title);
+    const subtitle = asString(block.subtitle);
+
+    return {
+        html:
+            `<section class="slide slide--tinted">` +
+            `<div class="geo-dots" style="top: 0; right: 0; width: 300px; height: 100%"></div>` +
+            `<div class="container">` +
+            `${label ? `<span class="slide__label reveal">${escapeText(label)}</span>` : ''}` +
+            `${title ? `<h2 class="slide__headline reveal">${escapeText(title)}</h2>` : ''}` +
+            `${subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 2.5rem">${escapeText(subtitle)}</p>` : ''}` +
+            `<div class="tech-strip-wrap reveal"><div class="tech-strip">${strip}</div></div>` +
+            `</div></section>`,
+    };
+}
+
+function renderCtaBlock(block: CmsRecord): BlockResult {
+    const tone = asString(block.tone);
+    const centered = asBoolean(block.centered);
+    const sectionClassName = [
+        getSectionToneClass(tone),
+        'slide--cta',
+        centered ? 'slide--cta-centered' : null,
+    ].filter(Boolean).join(' ');
+    const isDark = tone === 'dark';
+    const textAlign = centered ? ' style="text-align: center"' : '';
+    const subtitleStyle = centered ? 'margin: 0 auto 2rem' : 'margin-bottom: 2rem';
+    const actionsClassName = centered ? 'reveal cta-row cta-row--centered' : 'reveal cta-row';
+
+    const darkDeco = isDark
+        ? '<div class="geo-circle lg" style="border-color: rgba(245,243,239,0.06); top: -80px; right: -80px"></div><div class="geo-accent" style="top: auto; bottom: -100px; right: -80px"></div>'
+        : '';
+
+    const label = asString(block.label)
+        ? `<span class="slide__label reveal"${isDark ? ' style="color: rgba(245,243,239,0.5)"' : ''}>${escapeText(block.label)}</span>`
+        : '';
+
+    const title = asString(block.title);
+    const subtitle = asString(block.subtitle);
+
+    return {
+        html:
+            `<section class="${sectionClassName}"${textAlign}>` +
+            darkDeco +
+            `<div class="container">` +
+            label +
+            `${title ? `<h2 class="slide__headline reveal">${escapeText(title)}</h2>` : ''}` +
+            `${subtitle ? `<p class="slide__subtitle reveal" style="${subtitleStyle}">${escapeText(subtitle)}</p>` : ''}` +
+            `<div class="${actionsClassName}">` +
+            renderButtonLink(block.primaryButtonText, block.primaryButtonUrl, block.primaryButtonExternal, 'btn btn-primary') +
+            renderButtonLink(block.secondaryButtonText, block.secondaryButtonUrl, block.secondaryButtonExternal, 'btn btn-outline') +
+            `</div></div></section>`,
+    };
+}
+
+function renderProfileBlock(block: CmsRecord): BlockResult {
+    const body = richTextNodes(block.body).map((content) => getRichTextBlocks(content)).join('');
+
+    const details = asArray(block.details).map((raw) => {
+        const detail = asRecord(raw);
+        return `<li><span class="info-label">${escapeText(detail.label)}</span><span class="info-value">${escapeText(detail.value)}</span></li>`;
+    }).join('');
+
+    const socialLinks = asArray(block.socialLinks).length > 0
+        ? `<div class="social-links">${asArray(block.socialLinks).map((raw) => {
+            const link = asRecord(raw);
+            return `<a href="${attr(link.url)}" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="${attr(link.label)}">${SocialIcon(link.label)}</a>`;
+        }).join('')}</div>`
+        : '';
+
+    const label = asString(block.label);
+    const title = asString(block.title);
+    const subtitle = asString(block.subtitle);
+    const sidebarTitle = asString(block.sidebarTitle);
+    const topPadding = asBoolean(block.topPadding);
+
+    return {
+        html:
+            `<section class="slide"${topPadding ? ' style="padding-top: 9rem"' : ''}>` +
+            `<div class="geo-circle sm" style="top: 15%; right: 6%"></div>` +
+            `<div class="container">` +
+            `${label ? `<span class="slide__label reveal">${escapeText(label)}</span>` : ''}` +
+            `${title ? (topPadding ? `<h1 class="slide__headline reveal">${escapeText(title)}</h1>` : `<h2 class="slide__headline reveal">${escapeText(title)}</h2>`) : ''}` +
+            `${subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 3rem">${escapeText(subtitle)}</p>` : ''}` +
+            `<div class="about-grid">` +
+            `<div class="about-bio reveal">${body}</div>` +
+            `<aside class="about-sidebar" style="position: sticky; top: 100px">` +
+            `<div class="info-card reveal">` +
+            `<div class="about-avatar">${UserAvatarIcon()}</div>` +
+            `${sidebarTitle ? `<p class="info-card__title">${escapeText(sidebarTitle)}</p>` : ''}` +
+            `<ul class="info-list">${details}</ul>` +
+            socialLinks +
+            `</div></aside></div></div></section>`,
+    };
+}
+
+function renderSkillBarsBlock(block: CmsRecord): BlockResult {
+    const groups = asArray(block.groups).map((rawGroup) => {
+        const group = asRecord(rawGroup);
+        const items = asArray(group.items).map((rawItem) => {
+            const item = asRecord(rawItem);
+            return `<div class="skill-bar"><span class="skill-bar-label">${escapeText(item.label)}</span><div class="skill-bar-track"><div class="skill-bar-fill" style="width: ${Number(item.value) || 0}%"></div></div></div>`;
+        }).join('');
+        return `<div class="skill-bar-group">${items}</div>`;
+    }).join('');
+
+    const label = asString(block.label);
+    const title = asString(block.title);
+    const subtitle = asString(block.subtitle);
+
+    return {
+        html:
+            `<section class="slide slide--tinted">` +
+            `<div class="geo-dots" style="top: 0; right: 0; width: 240px; height: 100%"></div>` +
+            `<div class="container">` +
+            `${label ? `<span class="slide__label reveal">${escapeText(label)}</span>` : ''}` +
+            `${title ? `<h2 class="slide__headline reveal">${escapeText(title)}</h2>` : ''}` +
+            `${subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 2.5rem">${escapeText(subtitle)}</p>` : ''}` +
+            `<div class="skills-grid reveal">${groups}</div>` +
+            `</div></section>`,
+    };
+}
+
+function renderCardGridBlock(block: CmsRecord): BlockResult {
+    const tone = asString(block.tone);
+    const sectionClassName = getSectionToneClass(tone);
+    const isDark = tone === 'dark';
+    const cardClassName = isDark ? 'passion-card' : 'principle-card';
+    const iconClassName = isDark ? 'passion-icon' : 'principle-icon';
+    const titleClassName = isDark ? 'passion-title' : undefined;
+    const descClassName = isDark ? 'passion-desc' : undefined;
+    const gridClassName = isDark ? 'passions-grid reveal-stagger' : 'principles-grid reveal-stagger';
+
+    const deco = isDark
+        ? '<div class="geo-circle lg" style="border-color: rgba(245,243,239,0.06); top: -80px; right: -80px"></div><div class="geo-accent" style="bottom: -100px; right: -80px"></div>'
+        : '<div class="geo-dots" style="top: 0; left: 0; width: 200px; height: 100%"></div>';
+
+    const label = asString(block.label)
+        ? `<span class="slide__label reveal"${isDark ? ' style="color: rgba(245,243,239,0.6)"' : ''}>${escapeText(block.label)}</span>`
+        : '';
+
+    const cards = asArray(block.items).map((raw, itemIndex) => {
+        const item = asRecord(raw);
+        const icon = CardGridIcon(tone, item.title) ?? `<span>${escapeText(asString(item.iconText) || `${itemIndex + 1}`)}</span>`;
+        const titleTag = isDark && titleClassName
+            ? `<h3 class="${titleClassName}">${escapeText(item.title)}</h3>`
+            : `<h3>${escapeText(item.title)}</h3>`;
+        const desc = descClassName
+            ? `<p class="${descClassName}">${escapeText(item.desc)}</p>`
+            : `<p>${escapeText(item.desc)}</p>`;
+        return `<div class="${cardClassName}"><div class="${iconClassName}">${icon}</div>${titleTag}${desc}</div>`;
+    }).join('');
+
+    const title = asString(block.title);
+    const subtitle = asString(block.subtitle);
+
+    return {
+        html:
+            `<section class="${sectionClassName}">` +
+            deco +
+            `<div class="container">` +
+            label +
+            `${title ? `<h2 class="slide__headline reveal">${escapeText(title)}</h2>` : ''}` +
+            `${subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 3rem">${escapeText(subtitle)}</p>` : ''}` +
+            `<div class="${gridClassName}">${cards}</div>` +
+            `</div></section>`,
+    };
+}
+
+function renderContactMethodsBlock(block: CmsRecord): BlockResult {
+    const methods = asArray(block.methods).map((raw) => {
+        const method = asRecord(raw);
+        const url = asString(method.url);
+        const external = url.startsWith('http');
+        const targetAttr = external ? ' target="_blank" rel="noopener noreferrer"' : '';
+        return `<a href="${attr(url)}"${targetAttr} class="contact-method"><div class="contact-method-icon">${ContactMethodIcon(method.label)}</div><div class="contact-method-text"><div class="contact-method-label">${escapeText(method.label)}</div><div class="contact-method-value">${escapeText(method.value)}</div></div></a>`;
+    }).join('');
+
+    const label = asString(block.label);
+    const title = asString(block.title);
+    const subtitle = asString(block.subtitle);
+    const cardTitle = asString(block.cardTitle);
+    const cardDescription = asString(block.cardDescription);
+    const topPadding = asBoolean(block.topPadding);
+
+    return {
+        html:
+            `<section class="slide"${topPadding ? ' style="padding-top: 9rem"' : ''}>` +
+            `<div class="geo-circle lg" style="top: -100px; right: -100px"></div>` +
+            `<div class="geo-circle sm" style="bottom: 10%; left: 8%"></div>` +
+            `<div class="container">` +
+            `${label ? `<span class="slide__label reveal">${escapeText(label)}</span>` : ''}` +
+            `${title ? (topPadding ? `<h1 class="slide__headline reveal">${escapeText(title)}</h1>` : `<h2 class="slide__headline reveal">${escapeText(title)}</h2>`) : ''}` +
+            `${subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 3rem">${escapeText(subtitle)}</p>` : ''}` +
+            `<div class="contact-grid">` +
+            `<div class="reveal"><div class="contact-methods">${methods}</div></div>` +
+            `<div class="reveal" style="display: flex; align-items: center; justify-content: center">` +
+            `<div class="contact-card">` +
+            `<div style="margin-bottom: 1rem">${CheckIcon()}</div>` +
+            `${cardTitle ? `<p style="margin-bottom: 0.5rem; color: var(--text-primary); font-size: 1.25rem; font-weight: 600">${escapeText(cardTitle)}</p>` : ''}` +
+            `${cardDescription ? `<p style="color: var(--text-muted); font-size: 0.9375rem; line-height: 1.6; max-width: 260px">${escapeText(cardDescription)}</p>` : ''}` +
+            `</div></div></div></div></section>`,
+    };
+}
+
+const blockRenderers: Record<string, (block: CmsRecord, ctx: BlockContext) => BlockResult> = {
+    'page.page-rich-text': renderRichTextBlock,
+    pageRichText: renderRichTextBlock,
+    'page.page-heading': renderHeadingBlock,
+    pageHeading: renderHeadingBlock,
+    'page.button': renderButtonBlock,
+    pageButton: renderButtonBlock,
+    'page.project-grid': renderProjectGridBlock,
+    pageProjectGrid: renderProjectGridBlock,
+    'page.contact-form': () => ({ html: '' }),
+    pageContactForm: () => ({ html: '' }),
+    'page.3-d-letter': renderThreeDLetterBlock,
+    pageThreeDLetter: renderThreeDLetterBlock,
+    'page.hero-section': renderHeroBlock,
+    pageHeroSection: renderHeroBlock,
+    'page.about-me-section': renderAboutMeBlock,
+    pageAboutMeSection: renderAboutMeBlock,
+    'page.stats-section': renderStatsBlock,
+    pageStatsSection: renderStatsBlock,
+    'page.tech-stack-section': renderTechStackBlock,
+    pageTechStackSection: renderTechStackBlock,
+    'page.cta-section': renderCtaBlock,
+    pageCtaSection: renderCtaBlock,
+    'page.profile-section': renderProfileBlock,
+    pageProfileSection: renderProfileBlock,
+    'page.skill-bars-section': renderSkillBarsBlock,
+    pageSkillBarsSection: renderSkillBarsBlock,
+    'page.card-grid-section': renderCardGridBlock,
+    pageCardGridSection: renderCardGridBlock,
+    'page.contact-methods-section': renderContactMethodsBlock,
+    pageContactMethodsSection: renderContactMethodsBlock,
+};
+
+export function getContents(data: unknown[] | null | undefined, options: GetContentsOptions = {}): string {
+    const items = asArray(data);
+    if (items.length === 0) return '';
 
     const elements: string[] = [];
 
-    for (let i = 0; i < data.length; i += 1) {
-        const block: any = data[i];
-        const type = block?.__component ?? block?.blockType;
-        const nextBlock: any = data[i + 1];
-        const nextType = nextBlock?.__component ?? nextBlock?.blockType;
+    for (let i = 0; i < items.length; i += 1) {
+        const block = asRecord(items[i]);
+        const renderer = blockRenderers[blockType(block)];
+        if (!renderer) continue;
 
-        switch (type) {
-            case 'page.page-rich-text':
-            case 'pageRichText': {
-                const classes = [
-                    'prose max-w-none',
-                    'prose-p:text-md prose-p:md:text-xl prose-p:md:8 prose-p:!leading-8 prose-p:text-base-content',
-                    'prose-h2:text-xl prose-h2:md:text-3xl prose-h2:font-bold prose-h2:mt-8 prose-h2:md:mt-16 prose-h2:mb-4 prose-h2:md:mb-8',
-                    'prose-h3:text-lg prose-h3:md:text-2xl prose-h3:font-bold prose-h3:mt-8 prose-h3:md:mt-16 prose-h3:mb-4 prose-h3:md:mb-8',
-                    'prose-ul:list-disc prose-ul:text-md prose-ul:md:text-xl prose-ul:ps-8 prose-ul:!leading-8 prose-ul:mb-4 prose-ul:md:mb-8 prose-ul:text-base-content',
-                    'prose-li:m-0 prose-li:p-0',
-                    'prose-a:link prose-a:link-primary',
-                ].join(' ');
-
-                const inner = richTextNodes(block.content).map((c: any) => getRichTextBlocks(c)).join('');
-                elements.push(sectionContainer(fadeReveal(`<div class="rich-content ${classes}">${inner}</div>`)));
-                break;
-            }
-
-            case 'page.page-heading':
-            case 'pageHeading':
-                elements.push(sectionContainer(fadeReveal(heading(block.topTitle, block.leftTitle, block.rightTitle, block.colorReverse)), { bottomSpacing: false }));
-                break;
-
-            case 'page.button':
-            case 'pageButton': {
-                if (options.pageUrl === '/' && (data[i - 1] as any)?.__component === 'pageHeroSection') {
-                    break;
-                }
-
-                const buttonContent = `${escapeText(block.name)}${ArrowSmallDownIcon()}`;
-
-                if (block.external) {
-                    elements.push(sectionContainer(fadeReveal(`<a href="${attr(block.url)}" class="btn btn-primary" target="_blank" rel="noopener noreferrer">${buttonContent}</a>`), { topSpacing: false, bottomSpacing: false }));
-                    break;
-                }
-                elements.push(sectionContainer(fadeReveal(`<a href="${attr(block.url)}" class="btn btn-primary">${buttonContent}</a>`)));
-                break;
-            }
-
-            case 'page.project-grid':
-            case 'pageProjectGrid':
-                elements.push(
-                    `<section class="slide slide--tinted"${block.topPadding ? ' style="padding-top: 9rem"' : ''}>` +
-                    `<div class="${block.topPadding ? 'geo-circle sm' : 'geo-circle md'}"${block.topPadding ? ' style="top: 10%; right: 8%"' : ''}></div>` +
-                    `<div class="container">` +
-                    `${block.label ? `<span class="slide__label reveal">${escapeText(block.label)}</span>` : ''}` +
-                    `${block.title ? (block.topPadding ? `<h1 class="slide__headline reveal">${escapeText(block.title)}</h1>` : `<h2 class="slide__headline reveal">${escapeText(block.title)}</h2>`) : ''}` +
-                    `${block.subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 3rem">${escapeText(block.subtitle)}</p>` : ''}` +
-                    `${options.pageUrl === '/'
-                        ? homeFeaturedProjects(options.projectGridItems ?? [])
-                        : projectGrid(options.projectGridItems ?? [])}` +
-                    `</div></section>`,
-                );
-                break;
-
-            case 'page.contact-form':
-            case 'pageContactForm':
-                // Contact form removed — block intentionally skipped.
-                break;
-
-            case 'page.3-d-letter':
-            case 'pageThreeDLetter':
-                if (block.enable) {
-                    elements.push('<div data-letter3d class="!hidden xl:!grid place-items-center h-full w-2/3 absolute -right-[20vw] -z-10"><div class="w-full h-full float-y"><div class="letter3d-canvas w-full h-full"></div></div></div>');
-                }
-                break;
-
-            case 'page.hero-section':
-            case 'pageHeroSection': {
-                if (options.pageUrl === '/') {
-                    const secondaryCta = nextType === 'pageButton' ? nextBlock : null;
-
-                    const secondaryBtn = secondaryCta
-                        ? `<a href="${attr(secondaryCta.url)}" class="btn btn-outline" style="margin-left: 0.75rem">${escapeText(secondaryCta.name)}</a>`
-                        : '';
-
-                    elements.push(
-                        `<section class="slide hero-slide">` +
-                        `<div class="hero-graphic"><div class="outer"></div><div class="mid"></div><div class="inner"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>` +
-                        `<div class="container"><div class="hero-content">` +
-                        `<span class="slide__label">Frontend Developer · Hong Kong</span>` +
-                        `<h1>${escapeText(block.title)}</h1>` +
-                        `<p class="slide__subtitle" style="margin-bottom: 2rem">${escapeText(block.desc)}</p>` +
-                        `<div class="reveal"><a href="${attr(block.arrowLink)}" class="btn btn-primary">${escapeText(block.arrowText)} <span>→</span></a>${secondaryBtn}</div>` +
-                        `</div></div>` +
-                        `<div class="hero-scroll"><span>Scroll</span><div class="hero-scroll-line"></div></div>` +
-                        `</section>`,
-                    );
-
-                    if (secondaryCta) {
-                        i += 1;
-                    }
-
-                    break;
-                }
-
-                const arrowBtn = block.arrowText && block.arrowLink
-                    ? `<div class="reveal"><a href="${attr(block.arrowLink)}" class="btn btn-primary">${escapeText(block.arrowText)} <span>→</span></a></div>`
-                    : '';
-
-                elements.push(
-                    `<section class="slide" style="padding-top: 9rem">` +
-                    `<div class="geo-circle sm" style="top: 15%; right: 6%"></div>` +
-                    `<div class="container">` +
-                    `<span class="slide__label reveal">${escapeText(block.title)}</span>` +
-                    `<h1 class="slide__headline reveal">${escapeText(block.title)}</h1>` +
-                    `<p class="slide__subtitle reveal" style="margin-bottom: 2rem">${escapeText(block.desc)}</p>` +
-                    arrowBtn +
-                    `</div></section>`,
-                );
-                break;
-            }
-
-            case 'page.about-me-section':
-            case 'pageAboutMeSection': {
-                const contents = richTextNodes(block.contents).map((c: any) => getRichTextBlocks(c)).join('');
-
-                const techs = (block.techs ?? []);
-                const techStrip = techs.length > 0
-                    ? fadeReveal(
-                        `<div class="tech-strip-wrap" style="margin-top: 2.5rem"><div class="tech-strip">` +
-                        [...techs, ...techs].map((tech: any, index: number) => {
-                            const iconUrl = tech.icon?.url ? resolvePayloadMediaUrl(tech.icon.url) : '';
-                            const icon = iconUrl
-                                ? `<img src="${attr(iconUrl)}" alt="${attr(tech.icon?.alt || tech.title)}" width="24" height="24" />`
-                                : `<span>${escapeText(tech.title?.slice(0, 1))}</span>`;
-                            return `<div class="tech-item"><div class="tech-item-icon">${icon}</div><span class="tech-item-name">${escapeText(tech.title)}</span></div>`;
-                        }).join('') +
-                        `</div></div>`,
-                    )
-                    : '';
-
-                const btn = block.btnText && block.btnLinks
-                    ? fadeReveal(`<div style="margin-top: 2rem"><a href="${attr(block.btnLinks)}" class="btn btn-primary">${escapeText(block.btnText)} <span>→</span></a></div>`)
-                    : '';
-
-                elements.push(
-                    `<section id="about" class="slide" style="padding-top: 9rem">` +
-                    `<div class="geo-circle sm" style="top: 15%; right: 6%"></div>` +
-                    `<div class="container">` +
-                    fadeReveal(`<span class="slide__label">${escapeText(block.topTitle)}</span><h2 class="slide__headline">${escapeText(block.leftTitle)} ${escapeText(block.rightTitle)}</h2>`) +
-                    fadeReveal(`<div class="about-bio">${contents}</div>`) +
-                    techStrip +
-                    btn +
-                    `</div></section>`,
-                );
-                break;
-            }
-
-            case 'page.stats-section':
-            case 'pageStatsSection': {
-                const items = (block.items ?? []).map((item: any) => {
-                    const match = String(item.value).match(/^(\d+)(\+?)$/);
-                    const num = match ? parseInt(match[1], 10) : 0;
-                    const suffix = match?.[2] ?? '';
-
-                    const valueHtml = num > 0
-                        ? countUp(num, suffix)
-                        : `<div style="font-size: 4rem; font-weight: 800; color: var(--text-primary); letter-spacing: -0.04em; line-height: 1">${escapeText(item.value)}</div>`;
-
-                    return `<div>${valueHtml}<div class="stat-label">${escapeText(item.label)}</div></div>`;
-                }).join('');
-
-                elements.push(
-                    `<section class="slide">` +
-                    `<div class="geo-circle sm"></div>` +
-                    `<div class="container">` +
-                    `${block.label ? `<span class="slide__label reveal">${escapeText(block.label)}</span>` : ''}` +
-                    `${block.title ? `<h2 class="slide__headline reveal">${escapeText(block.title)}</h2>` : ''}` +
-                    `${block.subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 3rem">${escapeText(block.subtitle)}</p>` : ''}` +
-                    `<div class="stats-grid reveal-stagger">${items}</div>` +
-                    `</div></section>`,
-                );
-                break;
-            }
-
-            case 'page.tech-stack-section':
-            case 'pageTechStackSection': {
-                const items = (block.items ?? []).filter((item: any) => item.name);
-
-                const strip = [...items, ...items].map((item: any) => {
-                    const iconUrl = item.icon?.url ? resolvePayloadMediaUrl(item.icon.url) : '';
-                    const icon = iconUrl
-                        ? `<img src="${attr(iconUrl)}" alt="${attr(item.icon?.alt || item.name)}" width="24" height="24" />`
-                        : `<span>${escapeText(item.name?.slice(0, 1))}</span>`;
-                    return `<div class="tech-item"><div class="tech-item-icon">${icon}</div><span class="tech-item-name">${escapeText(item.name)}</span></div>`;
-                }).join('');
-
-                elements.push(
-                    `<section class="slide slide--tinted">` +
-                    `<div class="geo-dots" style="top: 0; right: 0; width: 300px; height: 100%"></div>` +
-                    `<div class="container">` +
-                    `${block.label ? `<span class="slide__label reveal">${escapeText(block.label)}</span>` : ''}` +
-                    `${block.title ? `<h2 class="slide__headline reveal">${escapeText(block.title)}</h2>` : ''}` +
-                    `${block.subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 2.5rem">${escapeText(block.subtitle)}</p>` : ''}` +
-                    `<div class="tech-strip-wrap reveal"><div class="tech-strip">${strip}</div></div>` +
-                    `</div></section>`,
-                );
-                break;
-            }
-
-            case 'page.cta-section':
-            case 'pageCtaSection': {
-                const sectionClassName = [
-                    getSectionToneClass(block.tone),
-                    'slide--cta',
-                    block.centered ? 'slide--cta-centered' : null,
-                ].filter(Boolean).join(' ');
-                const isDark = block.tone === 'dark';
-                const textAlign = block.centered ? ' style="text-align: center"' : '';
-                const subtitleStyle = block.centered ? 'margin: 0 auto 2rem' : 'margin-bottom: 2rem';
-                const actionsClassName = block.centered ? 'reveal cta-row cta-row--centered' : 'reveal cta-row';
-
-                const darkDeco = isDark
-                    ? '<div class="geo-circle lg" style="border-color: rgba(245,243,239,0.06); top: -80px; right: -80px"></div><div class="geo-accent" style="top: auto; bottom: -100px; right: -80px"></div>'
-                    : '';
-
-                const label = block.label
-                    ? `<span class="slide__label reveal"${isDark ? ' style="color: rgba(245,243,239,0.5)"' : ''}>${escapeText(block.label)}</span>`
-                    : '';
-
-                elements.push(
-                    `<section class="${sectionClassName}"${textAlign}>` +
-                    darkDeco +
-                    `<div class="container">` +
-                    label +
-                    `${block.title ? `<h2 class="slide__headline reveal">${escapeText(block.title)}</h2>` : ''}` +
-                    `${block.subtitle ? `<p class="slide__subtitle reveal" style="${subtitleStyle}">${escapeText(block.subtitle)}</p>` : ''}` +
-                    `<div class="${actionsClassName}">` +
-                    renderButtonLink(block.primaryButtonText, block.primaryButtonUrl, block.primaryButtonExternal, 'btn btn-primary') +
-                    renderButtonLink(block.secondaryButtonText, block.secondaryButtonUrl, block.secondaryButtonExternal, 'btn btn-outline') +
-                    `</div></div></section>`,
-                );
-                break;
-            }
-
-            case 'page.profile-section':
-            case 'pageProfileSection': {
-                const body = richTextNodes(block.body).map((c: any) => getRichTextBlocks(c)).join('');
-
-                const details = (block.details ?? []).map((detail: any, detailIndex: number) =>
-                    `<li><span class="info-label">${escapeText(detail.label)}</span><span class="info-value">${escapeText(detail.value)}</span></li>`,
-                ).join('');
-
-                const socialLinks = (block.socialLinks ?? []).length > 0
-                    ? `<div class="social-links">${(block.socialLinks ?? []).map((link: any) =>
-                        `<a href="${attr(link.url)}" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="${attr(link.label)}">${SocialIcon(link.label)}</a>`,
-                    ).join('')}</div>`
-                    : '';
-
-                elements.push(
-                    `<section class="slide"${block.topPadding ? ' style="padding-top: 9rem"' : ''}>` +
-                    `<div class="geo-circle sm" style="top: 15%; right: 6%"></div>` +
-                    `<div class="container">` +
-                    `${block.label ? `<span class="slide__label reveal">${escapeText(block.label)}</span>` : ''}` +
-                    `${block.title ? (block.topPadding ? `<h1 class="slide__headline reveal">${escapeText(block.title)}</h1>` : `<h2 class="slide__headline reveal">${escapeText(block.title)}</h2>`) : ''}` +
-                    `${block.subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 3rem">${escapeText(block.subtitle)}</p>` : ''}` +
-                    `<div class="about-grid">` +
-                    `<div class="about-bio reveal">${body}</div>` +
-                    `<aside class="about-sidebar" style="position: sticky; top: 100px">` +
-                    `<div class="info-card reveal">` +
-                    `<div class="about-avatar">${UserAvatarIcon()}</div>` +
-                    `${block.sidebarTitle ? `<p class="info-card__title">${escapeText(block.sidebarTitle)}</p>` : ''}` +
-                    `<ul class="info-list">${details}</ul>` +
-                    socialLinks +
-                    `</div></aside></div></div></section>`,
-                );
-                break;
-            }
-
-            case 'page.skill-bars-section':
-            case 'pageSkillBarsSection': {
-                const groups = (block.groups ?? []).map((group: any) =>
-                    `<div class="skill-bar-group">${(group.items ?? []).map((item: any) =>
-                        `<div class="skill-bar"><span class="skill-bar-label">${escapeText(item.label)}</span><div class="skill-bar-track"><div class="skill-bar-fill" style="width: ${Number(item.value) || 0}%"></div></div></div>`,
-                    ).join('')}</div>`,
-                ).join('');
-
-                elements.push(
-                    `<section class="slide slide--tinted">` +
-                    `<div class="geo-dots" style="top: 0; right: 0; width: 240px; height: 100%"></div>` +
-                    `<div class="container">` +
-                    `${block.label ? `<span class="slide__label reveal">${escapeText(block.label)}</span>` : ''}` +
-                    `${block.title ? `<h2 class="slide__headline reveal">${escapeText(block.title)}</h2>` : ''}` +
-                    `${block.subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 2.5rem">${escapeText(block.subtitle)}</p>` : ''}` +
-                    `<div class="skills-grid reveal">${groups}</div>` +
-                    `</div></section>`,
-                );
-                break;
-            }
-
-            case 'page.card-grid-section':
-            case 'pageCardGridSection': {
-                const sectionClassName = getSectionToneClass(block.tone);
-                const isDark = block.tone === 'dark';
-                const cardClassName = isDark ? 'passion-card' : 'principle-card';
-                const iconClassName = isDark ? 'passion-icon' : 'principle-icon';
-                const titleClassName = isDark ? 'passion-title' : undefined;
-                const descClassName = isDark ? 'passion-desc' : undefined;
-                const gridClassName = isDark ? 'passions-grid reveal-stagger' : 'principles-grid reveal-stagger';
-
-                const deco = isDark
-                    ? '<div class="geo-circle lg" style="border-color: rgba(245,243,239,0.06); top: -80px; right: -80px"></div><div class="geo-accent" style="bottom: -100px; right: -80px"></div>'
-                    : '<div class="geo-dots" style="top: 0; left: 0; width: 200px; height: 100%"></div>';
-
-                const label = block.label
-                    ? `<span class="slide__label reveal"${isDark ? ' style="color: rgba(245,243,239,0.6)"' : ''}>${escapeText(block.label)}</span>`
-                    : '';
-
-                const cards = (block.items ?? []).map((item: any, itemIndex: number) => {
-                    const icon = CardGridIcon(block.tone, item.title) ?? `<span>${escapeText(item.iconText || `${itemIndex + 1}`)}</span>`;
-                    const titleTag = isDark && titleClassName
-                        ? `<h3 class="${titleClassName}">${escapeText(item.title)}</h3>`
-                        : `<h3>${escapeText(item.title)}</h3>`;
-                    const desc = descClassName
-                        ? `<p class="${descClassName}">${escapeText(item.desc)}</p>`
-                        : `<p>${escapeText(item.desc)}</p>`;
-                    return `<div class="${cardClassName}"><div class="${iconClassName}">${icon}</div>${titleTag}${desc}</div>`;
-                }).join('');
-
-                elements.push(
-                    `<section class="${sectionClassName}">` +
-                    deco +
-                    `<div class="container">` +
-                    label +
-                    `${block.title ? `<h2 class="slide__headline reveal">${escapeText(block.title)}</h2>` : ''}` +
-                    `${block.subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 3rem">${escapeText(block.subtitle)}</p>` : ''}` +
-                    `<div class="${gridClassName}">${cards}</div>` +
-                    `</div></section>`,
-                );
-                break;
-            }
-
-            case 'page.contact-methods-section':
-            case 'pageContactMethodsSection': {
-                const methods = (block.methods ?? []).map((method: any) => {
-                    const external = method.url.startsWith('http');
-                    const targetAttr = external ? ' target="_blank" rel="noopener noreferrer"' : '';
-                    return `<a href="${attr(method.url)}"${targetAttr} class="contact-method"><div class="contact-method-icon">${ContactMethodIcon(method.label)}</div><div class="contact-method-text"><div class="contact-method-label">${escapeText(method.label)}</div><div class="contact-method-value">${escapeText(method.value)}</div></div></a>`;
-                }).join('');
-
-                elements.push(
-                    `<section class="slide"${block.topPadding ? ' style="padding-top: 9rem"' : ''}>` +
-                    `<div class="geo-circle lg" style="top: -100px; right: -100px"></div>` +
-                    `<div class="geo-circle sm" style="bottom: 10%; left: 8%"></div>` +
-                    `<div class="container">` +
-                    `${block.label ? `<span class="slide__label reveal">${escapeText(block.label)}</span>` : ''}` +
-                    `${block.title ? (block.topPadding ? `<h1 class="slide__headline reveal">${escapeText(block.title)}</h1>` : `<h2 class="slide__headline reveal">${escapeText(block.title)}</h2>`) : ''}` +
-                    `${block.subtitle ? `<p class="slide__subtitle reveal" style="margin-bottom: 3rem">${escapeText(block.subtitle)}</p>` : ''}` +
-                    `<div class="contact-grid">` +
-                    `<div class="reveal"><div class="contact-methods">${methods}</div></div>` +
-                    `<div class="reveal" style="display: flex; align-items: center; justify-content: center">` +
-                    `<div class="contact-card">` +
-                    `<div style="margin-bottom: 1rem">${CheckIcon()}</div>` +
-                    `${block.cardTitle ? `<p style="margin-bottom: 0.5rem; color: var(--text-primary); font-size: 1.25rem; font-weight: 600">${escapeText(block.cardTitle)}</p>` : ''}` +
-                    `${block.cardDescription ? `<p style="color: var(--text-muted); font-size: 0.9375rem; line-height: 1.6; max-width: 260px">${escapeText(block.cardDescription)}</p>` : ''}` +
-                    `</div></div></div></div></section>`,
-                );
-                break;
-            }
-
-            default:
-                break;
-        }
+        const result = renderer(block, { items, index: i, options });
+        if (result.html) elements.push(result.html);
+        if (result.consumedNext) i += 1;
     }
 
     return elements.join('');

@@ -28,7 +28,7 @@ export async function getStaticPaths() {
 const { project, fromCms, staticSlug } = Astro.props;
 
 let document: ProjectDocument | null = project ?? null;
-let html = '';
+let html: string;
 
 if (fromCms && document) {
   html = renderProjectDetail(document);

@@ -48,7 +48,6 @@ export async function renderCmsPage(
   url: string,
   fallbackTitle: string,
   fallbackDescription: string,
-  opts: { reserveNavbarHeight?: boolean } = {},
 ): Promise<RenderedCmsPage> {
   const page = await fetchPage(url);
   const meta = buildPageMeta(page, url, fallbackTitle, fallbackDescription);

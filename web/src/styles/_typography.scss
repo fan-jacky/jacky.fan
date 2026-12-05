@@ -48,11 +48,10 @@
     display: block;
     width: fit-content;
     height: fit-content;
-    color: var(--accent);
     font-size: clamp(4.5rem, 7vw, 7rem);
     font-weight: 700;
     text-align: right;
-    -webkit-text-stroke: 1px currentColor;
+    -webkit-text-stroke: 1px var(--accent);
     color: transparent;
   }
 

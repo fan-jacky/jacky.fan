@@ -76,7 +76,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
       gaId && (
         <script is:inline define:vars={{ gaId }}>
           window.dataLayer = window.dataLayer || [];
-          function gtag() { dataLayer.push(arguments); }
+          function gtag(...args) { dataLayer.push(args); }
           gtag('js', new Date());
           gtag('config', gaId);
         </script>

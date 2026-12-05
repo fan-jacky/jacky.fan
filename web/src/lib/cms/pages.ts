@@ -11,7 +11,7 @@ export type SiteSettings = {
   sitename?: string | null;
   siteDesc?: string | null;
   showNightModeToggle?: boolean | null;
-  menuItem?: any[];
+  menuItem?: unknown[];
   quickLinks?: Array<{ name?: string | null; url?: string | null }>;
 };
 

@@ -91,7 +91,7 @@ async function initLocomotiveScroll() {
       smoothWheel: true,
       wheelMultiplier: 1,
     },
-    scrollCallback: ({ limit, scroll }: any) => {
+    scrollCallback: ({ limit, scroll }: { limit: number; scroll: number }) => {
       setScrollPos({
         limit: { x: 0, y: limit },
         scroll: { x: 0, y: scroll },

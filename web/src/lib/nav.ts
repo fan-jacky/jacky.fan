@@ -1,3 +1,5 @@
+import { asArray, asRecord, asString } from './cms/values';
+
 export interface NavItem {
   href: string;
   label: string;
@@ -10,24 +12,30 @@ export const fallbackNavItems: NavItem[] = [
   { href: '/about', label: 'About' },
 ];
 
-export function resolveMenuItemUrl(item: any): { href?: string; external?: boolean } {
+export function resolveMenuItemUrl(item: unknown): { href?: string; external?: boolean } {
+  const record = asRecord(item);
+
   // External URL takes priority
-  if (item?.externalUrl) {
-    return { href: item.externalUrl, external: true };
+  const externalUrl = asString(record.externalUrl);
+  if (externalUrl) {
+    return { href: externalUrl, external: true };
   }
 
   // Internal page relationship
-  const page = item?.page;
+  const page = record.page;
   if (!page || typeof page === 'string') {
     return {};
   }
 
-  if (page.url) {
-    return { href: page.url, external: false };
+  const pageRecord = asRecord(page);
+  const url = asString(pageRecord.url);
+  if (url) {
+    return { href: url, external: false };
   }
 
-  if (page.slug) {
-    return { href: `/${page.slug}`, external: false };
+  const slug = asString(pageRecord.slug);
+  if (slug) {
+    return { href: `/${slug}`, external: false };
   }
 
   return {};
@@ -37,12 +45,17 @@ export function isActive(item: NavItem, pathname: string): boolean {
   return !item.external && pathname === item.href;
 }
 
-export function getNavItems(siteSetting: any): NavItem[] {
-  return siteSetting?.menuItem
-    ?.map((item: any): NavItem | null => {
-      const resolved = resolveMenuItemUrl(item);
-      if (!resolved.href || !item?.name) return null;
-      return { href: resolved.href, label: item.name, external: resolved.external };
+export function getNavItems(siteSetting: unknown): NavItem[] {
+  const menuItem = asRecord(siteSetting).menuItem;
+  if (!Array.isArray(menuItem)) return fallbackNavItems;
+
+  return asArray(menuItem)
+    .map((item): NavItem | null => {
+      const record = asRecord(item);
+      const resolved = resolveMenuItemUrl(record);
+      const label = asString(record.name);
+      if (!resolved.href || !label) return null;
+      return { href: resolved.href, label, external: resolved.external };
     })
-    .filter((item: NavItem | null): item is NavItem => Boolean(item)) ?? fallbackNavItems;
+    .filter((item): item is NavItem => Boolean(item));
 }

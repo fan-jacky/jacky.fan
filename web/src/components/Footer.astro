@@ -1,4 +1,6 @@
 ---
+import type { SiteSettings } from '../lib/cms/pages';
+
 const fallbackFooterLinks = [
   { href: 'https://github.com/redfrogsss', label: 'GitHub' },
   { href: 'https://www.linkedin.com/in/jacky-fan-dev/', label: 'LinkedIn' },
@@ -6,14 +8,14 @@ const fallbackFooterLinks = [
 ];
 
 interface Props {
-  siteSetting: any;
+  siteSetting: SiteSettings | null;
 }
 
 const { siteSetting } = Astro.props;
 
 const year = new Date().getFullYear();
 const footerLinks = siteSetting?.quickLinks?.length
-  ? siteSetting.quickLinks.map((link: any) => ({ href: link.url, label: link.name }))
+  ? siteSetting.quickLinks.map((link) => ({ href: link.url ?? '', label: link.name ?? '' }))
   : fallbackFooterLinks;
 const siteName = siteSetting?.sitename ?? 'Jacky FAN';
 const siteDesc = siteSetting?.siteDesc ?? 'Frontend Developer in Hong Kong';

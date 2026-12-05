@@ -1,8 +1,9 @@
 ---
 import { getNavItems, type NavItem } from '../lib/nav';
+import type { SiteSettings } from '../lib/cms/pages';
 
 interface Props {
-  siteSetting: any;
+  siteSetting: SiteSettings | null;
 }
 
 const { siteSetting } = Astro.props;

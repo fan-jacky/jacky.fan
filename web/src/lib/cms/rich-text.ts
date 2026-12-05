@@ -1,4 +1,5 @@
 import { resolvePayloadMediaUrl } from './api';
+import { asArray, asRecord, asString, type CmsRecord } from './values';
 
 // Lexical text format bitmask constants
 const IS_BOLD = 1;
@@ -18,8 +19,9 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function attr(value: string | undefined | null): string {
-  return escapeHtml(value ?? '');
+/** Coerce any CMS value to escaped text, so it is safe in text and attributes. */
+function attr(value: unknown): string {
+  return escapeHtml(asString(value));
 }
 
 /** Recursively apply all active Lexical format flags to a text node's content. */
@@ -37,40 +39,39 @@ function applyTextFormats(format: number, text: string): string {
 }
 
 /** Render a Lexical `text` node, applying its bitmask format. */
-function renderTextNode(node: any): string {
-  const text = node.text ?? '';
-  const format: number = typeof node.format === 'number' ? node.format : 0;
+function renderTextNode(node: CmsRecord): string {
+  const text = asString(node.text);
+  const format = typeof node.format === 'number' ? node.format : 0;
   return `<span>${applyTextFormats(format, text)}</span>`;
 }
 
 /** Render the children of any Lexical node. */
-function renderChildren(children: any[]): string {
-  return (children ?? []).map((child: any) => renderLexicalNode(child)).join('');
+function renderChildren(children: unknown): string {
+  return asArray(children).map((child) => renderLexicalNode(child)).join('');
 }
 
 /** Render a Lexical `link` node. */
-function renderLinkNode(node: any): string {
-  const fields = node.fields ?? {};
-  const href: string = fields.url ?? fields.href ?? '#';
-  const newTab: boolean = fields.newTab === true;
-  const targetAttr = newTab ? ' target="_blank" rel="noopener noreferrer"' : '';
+function renderLinkNode(node: CmsRecord): string {
+  const fields = asRecord(node.fields);
+  const href = asString(fields.url) || asString(fields.href) || '#';
+  const targetAttr = fields.newTab === true ? ' target="_blank" rel="noopener noreferrer"' : '';
   return `<a href="${attr(href)}"${targetAttr}>${renderChildren(node.children)}</a>`;
 }
 
 /** Render a Lexical `list` node (unordered or ordered). */
-function renderListNode(node: any): string {
+function renderListNode(node: CmsRecord): string {
   // Lexical sometimes serializes a nested list as a sibling of listitem nodes
   // rather than as a child of the preceding listitem. Merge it back so the HTML
   // is <li>text<ul>…</ul></li> rather than bare <ul> inside <ul>.
-  const raw: any[] = node.children ?? [];
-  const normalized: any[] = [];
+  const normalized: CmsRecord[] = [];
 
-  for (const child of raw) {
+  for (const rawChild of asArray(node.children)) {
+    const child = asRecord(rawChild);
     if (child.type === 'list' && normalized.length > 0) {
-      const prev = normalized[normalized.length - 1];
+      const previous = normalized[normalized.length - 1];
       normalized[normalized.length - 1] = {
-        ...prev,
-        children: [...(prev.children ?? []), child],
+        ...previous,
+        children: [...asArray(previous.children), child],
       };
     } else {
       normalized.push(child);
@@ -78,7 +79,7 @@ function renderListNode(node: any): string {
   }
 
   const children = normalized
-    .map((child: any) => {
+    .map((child) => {
       if (child.type === 'listitem') return renderListItemNode(child);
       // Fallback: a list node that has no preceding sibling — wrap in <li>
       if (child.type === 'list') return `<li>${renderListNode(child)}</li>`;
@@ -91,86 +92,78 @@ function renderListNode(node: any): string {
 }
 
 /** Render a Lexical `listitem` node. */
-function renderListItemNode(node: any): string {
+function renderListItemNode(node: CmsRecord): string {
   return `<li>${renderChildren(node.children)}</li>`;
 }
 
-/** Dispatch a single Lexical node to the appropriate renderer. */
-function renderLexicalNode(node: any): string {
-  if (!node || !node.type) return '';
+function renderParagraphNode(node: CmsRecord): string {
+  return `<p>${renderChildren(node.children)}</p>`;
+}
 
-  switch (node.type) {
-    case 'text':
-      return renderTextNode(node);
+function renderHeadingNode(node: CmsRecord): string {
+  // Lexical headings use `tag`: "h1" | "h2" | ... | "h6"
+  const tag = asString(node.tag);
+  const safeTag = /^(h[1-6])$/.test(tag) ? tag : 'h2';
+  return `<${safeTag}>${renderChildren(node.children)}</${safeTag}>`;
+}
 
-    case 'link':
-    case 'autolink':
-      return renderLinkNode(node);
+function renderQuoteNode(node: CmsRecord): string {
+  return `<blockquote>${renderChildren(node.children)}</blockquote>`;
+}
 
-    case 'paragraph': {
-      const children = renderChildren(node.children);
-      return `<p>${children}</p>`;
-    }
+function renderCodeNode(node: CmsRecord): string {
+  // Lexical code blocks wrap content in text children
+  const language = asString(node.language);
+  const langAttr = language ? ` data-language="${attr(language)}"` : '';
+  return `<pre${langAttr}><code>${renderChildren(node.children)}</code></pre>`;
+}
 
-    case 'heading': {
-      // Lexical headings use `tag`: "h1" | "h2" | ... | "h6"
-      const tag: string = /^(h[1-6])$/.test(node.tag ?? '') ? node.tag : 'h2';
-      const children = renderChildren(node.children);
-      return `<${tag}>${children}</${tag}>`;
-    }
+function renderUploadNode(node: CmsRecord): string {
+  // Populated when depth >= 1; value may also be a bare string ID
+  const media = node.value;
+  if (!media || typeof media === 'string') return '';
 
-    case 'quote': {
-      const children = renderChildren(node.children);
-      return `<blockquote>${children}</blockquote>`;
-    }
+  const record = asRecord(media);
+  const src = resolvePayloadMediaUrl(asString(record.url));
+  // If we couldn't build an absolute URL, skip rendering the image
+  if (!src || !src.startsWith('http')) return '';
 
-    case 'code': {
-      // Lexical code blocks wrap content in text children
-      const lang: string | undefined = node.language;
-      const langAttr = lang ? ` data-language="${attr(lang)}"` : '';
-      const children = renderChildren(node.children);
-      return `<pre${langAttr}><code>${children}</code></pre>`;
-    }
+  const alt = asString(record.alt);
+  const width = typeof record.width === 'number' ? record.width : undefined;
+  const height = typeof record.height === 'number' ? record.height : undefined;
 
-    case 'list':
-      return renderListNode(node);
-
-    case 'listitem':
-      return renderListItemNode(node);
-
-    case 'upload': {
-      // Populated when depth >= 1; value may also be a bare string ID
-      const media = node.value;
-      if (!media || typeof media === 'string') return '';
-
-      const src = resolvePayloadMediaUrl(media.url ?? '');
-      // If we couldn't build an absolute URL, skip rendering the image
-      if (!src || !src.startsWith('http')) return '';
-
-      const alt: string = media.alt ?? '';
-      const width: number | undefined = media.width ?? undefined;
-      const height: number | undefined = media.height ?? undefined;
-
-      if (width && height) {
-        return `<img src="${attr(src)}" alt="${attr(alt)}" width="${width}" height="${height}" loading="lazy" class="max-w-full h-auto" />`;
-      }
-
-      // Fallback when dimensions are not available
-      return `<img src="${attr(src)}" alt="${attr(alt)}" loading="lazy" class="max-w-full h-auto" />`;
-    }
-
-    case 'horizontalrule':
-      return '<hr />';
-
-    case 'linebreak':
-      return '<br />';
-
-    case 'root':
-      return renderChildren(node.children);
-
-    default:
-      return '';
+  if (width && height) {
+    return `<img src="${attr(src)}" alt="${attr(alt)}" width="${width}" height="${height}" loading="lazy" class="max-w-full h-auto" />`;
   }
+
+  // Fallback when dimensions are not available
+  return `<img src="${attr(src)}" alt="${attr(alt)}" loading="lazy" class="max-w-full h-auto" />`;
+}
+
+const nodeRenderers: Record<string, (node: CmsRecord) => string> = {
+  text: renderTextNode,
+  link: renderLinkNode,
+  autolink: renderLinkNode,
+  paragraph: renderParagraphNode,
+  heading: renderHeadingNode,
+  quote: renderQuoteNode,
+  code: renderCodeNode,
+  list: renderListNode,
+  listitem: renderListItemNode,
+  upload: renderUploadNode,
+  horizontalrule: () => '<hr />',
+  linebreak: () => '<br />',
+  root: (node) => renderChildren(node.children),
+};
+
+/** Dispatch a single Lexical node to the appropriate renderer. */
+function renderLexicalNode(value: unknown): string {
+  const node = asRecord(value);
+  const type = asString(node.type);
+  if (!type) return '';
+
+  const renderer = nodeRenderers[type];
+  return renderer ? renderer(node) : '';
 }
 
 /**
@@ -181,23 +174,26 @@ function renderLexicalNode(node: any): string {
  *  - An array of Lexical nodes (already-extracted `root.children`)
  *  - A single Lexical node
  */
-function getRichTextBlocks(block: any): string {
-  if (!block) return '';
+function getRichTextBlocks(value: unknown): string {
+  if (!value) return '';
 
+  const node = asRecord(value);
+  const root = asRecord(node.root);
   // Full SerializedEditorState: { root: { children: [...] } }
-  if (block.root?.children) {
-    return block.root.children.map((child: any) => getRichTextBlocks(child)).join('');
+  if (root.children) {
+    return asArray(root.children).map((child) => getRichTextBlocks(child)).join('');
   }
 
-  return renderLexicalNode(block);
+  return renderLexicalNode(node);
 }
 
 /** Normalize a rich-text value into an array of Lexical nodes. */
-function richTextNodes(value: any): any[] {
+function richTextNodes(value: unknown): unknown[] {
   if (!value) return [];
   if (Array.isArray(value)) return value;
-  if (value.root?.children) return value.root.children;
-  return [];
+
+  const root = asRecord(asRecord(value).root);
+  return asArray(root.children);
 }
 
 export { getRichTextBlocks, richTextNodes, escapeHtml, attr };

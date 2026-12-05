@@ -20,7 +20,7 @@ export type PageDocument = {
   enableBgHeading?: boolean | null;
   url?: string | null;
   updatedAt?: string | null;
-  contents?: any[] | null;
+  contents?: unknown[] | null;
 };
 
 export type PageMeta = {
@@ -43,5 +43,5 @@ export type ProjectDocument = {
   img?: string | ProjectMedia | null;
   cardStyle?: string | null;
   links?: ProjectLink[] | null;
-  contents?: any[] | null;
+  contents?: unknown[] | null;
 };
