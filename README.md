@@ -5,16 +5,31 @@ You can access this website via https://jacky.fan
 
 # [v2.Jacky.Fan](https://jacky.fan) - My Personal Website
 
-[v2.jacky.fan](https://github.com/redfrogsss/v2.jacky.fan) is a personal website built with [Next.js](https://nextjs.org/), [Tailwind CSS](https://tailwindcss.com/), and [Framer Motion](https://www.framer.com/motion/).
+[v2.jacky.fan](https://github.com/redfrogsss/v2.jacky.fan) is a personal website built with [Astro](https://astro.build/), [Tailwind CSS](https://tailwindcss.com/), and [Three.js](https://threejs.org/), generating fully static HTML from [Payload CMS](https://payloadcms.com/) content at build time.
+
+The repository is a pnpm monorepo:
+
+```
+.
+├── Caddyfile              # single-origin proxy for the site and CMS
+├── docker-compose.yml     # mongodb + cms + web + Caddy proxy
+├── web/                   # Astro frontend, web/Dockerfile and web/nginx.conf
+├── cms/                   # Payload CMS (admin + API, MongoDB)
+├── scripts/               # dev.sh, serve.sh and generate-screencap.py
+├── SPEC.md                # architecture and behavior
+├── deploy-instruction.md  # deployment runbook
+└── package.json           # root `dev` and `serve` commands
+```
+
 
 ## Features
 
 -   Light / Dark Mode
 -   Responsive Design
--   Contact Form
 -   Site Map
--   Integration with Payload CMS
+-   Integration with Payload CMS (content fetched at build time; live preview from the CMS admin)
 -   Project Listing / Details Page
+-   Zero-JS-by-default static output — vanilla JS only where interaction is needed
 
 ## Screenshots
 
@@ -67,7 +82,7 @@ python3 scripts/generate-screencap.py shot.png --duration 4 --fps 24 --width 108
 
 ## Getting Started
 
-Start `Dev` Server:
+Start the whole development stack (MongoDB, Payload CMS and Astro) with one command:
 
 ```bash
 # Clone the repo
@@ -75,42 +90,53 @@ git clone https://github.com/redfrogsss/v2.jacky.fan.git
 
 # Install dependencies
 cd v2.jacky.fan
-yarn
+pnpm install
 
-# copy .env.local.template to .env.local and modifiy the values
-cp .env.local.template .env.local
+# Copy the environment templates and adjust the values as needed
+cp .env.example .env
+cp cms/.env.example cms/.env
+cp web/.env.local.template web/.env.local
 
-# Start dev server
-yarn dev
+# MongoDB via Docker, CMS on :3001 and Astro on :3000
+pnpm dev
 ```
 
-Build for Production:
+The site is at `http://localhost:3000` and Payload admin is proxied at
+`http://localhost:3000/admin`. Ctrl+C stops the CMS and Astro process trees;
+MongoDB keeps running and its data persists in the `mongo_data` volume.
+
+`web/.env.local` holds the build-time frontend settings (`PAYLOAD_CMS_URL`,
+`PUBLIC_PAYLOAD_CMS_URL`, `GA_ID`); leave `PUBLIC_PAYLOAD_CMS_URL` empty for
+same-origin routing. The CMS reads `cms/.env`, while Compose reads the root
+`.env` for host ports and public CMS settings.
+
+## Build for Production
 
 ```bash
-# Create .env in the repo root with both site and CMS settings
-# Then build and start the production stack
-docker compose up -d --build
+# Configure the compose/CMS settings first: set PAYLOAD_SECRET in cms/.env
+# and PAYLOAD_PUBLIC_SITE_URL in the root .env
+pnpm serve
 ```
 
-The production compose stack now lives only in the repo root and starts three services:
+`pnpm serve` builds and starts MongoDB and the CMS, builds the static site on
+the host against the running CMS, then runs the Docker stack in the foreground.
+The production stack contains `mongodb`, `cms`, `web`, and the Caddy `proxy`:
 
-- `web` on `HOST_PORT` (default `3000`)
-- `cms` on `CMS_HOST_PORT` (default `3001`)
-- `mongo` as the CMS database
+- `proxy` publishes `HOST_PORT` (default `3000`) and routes the site plus `/admin`,
+  `/api` and `/_next` on one origin
+- `web` serves the prebuilt static `web/dist/` output through nginx
+- `cms` listens on container port `3000`, with a loopback-only debug port on
+  `CMS_HOST_PORT` (default `3001`)
+- `mongodb` stores CMS data and has a loopback-only host port for backups/debugging
 
-At minimum, set `PAYLOAD_SECRET` in `.env`.
+At minimum, set `PAYLOAD_SECRET` in `cms/.env` only. For a real hostname,
+set `PAYLOAD_PUBLIC_SITE_URL=https://your-domain.tld` so Payload admin redirects,
+CORS/CSRF and live preview use the public single origin.
 
-The frontend cache revalidation endpoint uses `REVALIDATE_SECRET` when provided, and otherwise falls back to `PAYLOAD_SECRET`. In the current compose setup, setting `PAYLOAD_SECRET` in the repo-root `.env` is enough for CMS publish hooks to invalidate tagged frontend content.
-
-For deployments where you open the CMS from a real hostname, also set the CMS public URL so Payload does not fall back to `localhost` for admin auth / CSRF checks:
-
-```bash
-NEXT_PUBLIC_PAYLOAD_CMS_URL=https://cms.your-domain.tld
-# Optional explicit override for the CMS container itself
-PAYLOAD_SERVER_URL=https://cms.your-domain.tld
-```
-
-`PAYLOAD_CMS_URL` can still point at the internal `cms` service URL for server-to-server traffic inside the compose network.
+The frontend is fully static — there is no on-server cache revalidation; content
+changes require a rebuild and redeployment with `pnpm serve`. Live preview from
+the CMS admin works against the published site via `@payloadcms/live-preview`.
+See `deploy-instruction.md` for the full runbook and `SPEC.md` for architecture.
 
 ## Backup
 

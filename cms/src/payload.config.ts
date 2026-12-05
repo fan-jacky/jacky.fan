@@ -15,16 +15,12 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 const defaultFrontendUrl = 'http://localhost:3000'
-const defaultCmsUrl = 'http://localhost:3001'
 const isProduction = process.env.NODE_ENV === 'production'
 const devPayloadSecret = 'local-payload-dev-secret'
 const devDatabaseUrl = 'mongodb://127.0.0.1/payload'
 
 const frontendUrl = process.env.LIVE_PREVIEW_URL || (!isProduction ? defaultFrontendUrl : undefined)
-const cmsUrl =
-  process.env.PAYLOAD_SERVER_URL ||
-  process.env.NEXT_PUBLIC_PAYLOAD_CMS_URL ||
-  (!isProduction ? defaultCmsUrl : undefined)
+const cmsUrl = process.env.PAYLOAD_SERVER_URL || process.env.NEXT_PUBLIC_PAYLOAD_CMS_URL || undefined
 
 function getLivePreviewPath({
   collectionConfig,
@@ -54,7 +50,7 @@ function getAllowedOrigins() {
   if (!isProduction) {
     origins.add(defaultFrontendUrl)
     origins.add('http://127.0.0.1:3000')
-    origins.add(defaultCmsUrl)
+    origins.add('http://localhost:3001')
     origins.add('http://127.0.0.1:3001')
   }
 

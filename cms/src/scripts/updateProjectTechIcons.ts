@@ -1,5 +1,6 @@
 import { getPayload } from 'payload'
 import configPromise from '../payload.config'
+import type { Project } from '../payload-types'
 
 // Icon mapping: normalized label key -> icon media ID
 // These IDs are from the production CMS (seeded by seedTechIcons.ts)
@@ -52,16 +53,16 @@ export async function updateProjectTechIcons() {
   let iconCount = 0
 
   for (const project of projects.docs) {
-    const contents = (project.contents ?? []) as any[]
+    const contents: Record<string, unknown>[] = Array.isArray(project.contents)
+      ? (project.contents as Record<string, unknown>[])
+      : []
     let changed = false
 
-    const newContents = contents.map((block: any) => {
-      if (
-        block.blockType === 'projectTechStackSection' &&
-        Array.isArray(block.items)
-      ) {
-        const newItems = block.items.map((item: any) => {
-          const label = item.label ?? ''
+    const newContents = contents.map((block) => {
+      const items = block.items
+      if (block.blockType === 'projectTechStackSection' && Array.isArray(items)) {
+        const newItems = (items as Record<string, unknown>[]).map((item) => {
+          const label = typeof item.label === 'string' ? item.label : ''
           const iconId = findIconId(label)
           if (iconId && !item.icon) {
             changed = true
@@ -82,7 +83,7 @@ export async function updateProjectTechIcons() {
       await payload.update({
         collection: 'projects',
         id: project.id,
-        data: { contents: newContents, _status: 'published' },
+        data: { contents: newContents as Project['contents'], _status: 'published' },
         overrideAccess: true,
       })
       updatedCount++

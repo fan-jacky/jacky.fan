@@ -1,0 +1,40 @@
+{
+  "name": "@jacky-fan/web",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev --port 3000",
+    "build": "astro build",
+    "preview": "astro preview",
+    "deploy": "astro build && wrangler deploy",
+    "upload": "astro build && wrangler versions upload",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.4",
+    "@fontsource/cabin-sketch": "^5.3.0",
+    "@fontsource/dosis": "^5.3.0",
+    "@fontsource/noto-sans": "^5.3.0",
+    "@fontsource/patrick-hand": "^5.3.0",
+    "@payloadcms/live-preview": "3.92.0",
+    "@tailwindcss/typography": "^0.5.20",
+    "@types/node": "24.19.2",
+    "astro": "^7.4.2",
+    "autoprefixer": "10.6.1",
+    "daisyui": "^4.12.24",
+    "locomotive-scroll": "^5.0.1",
+    "postcss": "8.5.31",
+    "tailwindcss": "3.4.19",
+    "three": "^0.186.1",
+    "typescript": "7.0.2"
+  },
+  "devDependencies": {
+    "@types/three": "^0.186.0",
+    "sass": "^1.106.1",
+    "wrangler": "^4.152.0"
+  },
+  "engines": {
+    "yarn": "please-use-pnpm",
+    "npm": "please-use-pnpm"
+  }
+}
