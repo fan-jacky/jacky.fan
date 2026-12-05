@@ -14,8 +14,8 @@ env:
   # The static site is rendered against a live CMS at build time (see SPEC.md),
   # so CI must run `astro build` before the nginx image copies `web/dist`.
   # Override these with repository variables when the CMS lives elsewhere.
-  PAYLOAD_CMS_URL: ${{ vars.PAYLOAD_CMS_URL || 'https://jacky.fan' }}
-  PUBLIC_PAYLOAD_CMS_URL: ${{ vars.PUBLIC_PAYLOAD_CMS_URL || '' }}
+  PAYLOAD_CMS_URL: ${{ vars.PAYLOAD_CMS_URL || 'https://cms.jacky.fan' }}
+  PUBLIC_PAYLOAD_CMS_URL: ${{ vars.PUBLIC_PAYLOAD_CMS_URL || 'https://cms.jacky.fan' }}
   GA_ID: ${{ vars.GA_ID || '' }}
 
 jobs:
