@@ -7,7 +7,7 @@
 // re-rendered client-side using the same shared block renderers used at build
 // time.
 
-import { subscribe } from '@payloadcms/live-preview';
+import { ready, subscribe } from '@payloadcms/live-preview';
 import { getContents, hasProjectGridBlock, bgHeading } from '../lib/cms/blocks';
 import { renderProjectDetail } from '../lib/cms/project-detail';
 import { fetchProjectGridItems } from '../lib/cms/pages';
@@ -99,6 +99,10 @@ async function start() {
       void render(data as PageDocument);
     },
   });
+
+  // The admin only starts posting form updates after the iframe announces that
+  // it is ready to receive them.
+  ready({ serverURL: config.serverURL });
 }
 
 if (document.readyState === 'loading') {
