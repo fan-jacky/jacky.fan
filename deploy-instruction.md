@@ -17,7 +17,7 @@ Caddy sends `/admin`, `/_next/*`, and `/api/*` to `cms`; every other request goe
 
 - Docker 24 or newer, with the daemon running
 - Docker Compose v2 (`docker compose version`)
-- Node.js 22 or newer
+- Node.js `^22.23.5 || ^24.22.3 || >=26.13.1` (matching `package.json` `engines.node`)
 - pnpm 10.17.1 (the repository's declared package manager)
 
 ## 1. Clone and configure
