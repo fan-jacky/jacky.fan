@@ -3,7 +3,7 @@
 
 # syntax=docker/dockerfile:1.7-labs
 
-FROM node:24.22.1-alpine AS base
+FROM node:24.22.3-alpine AS base
 
 ENV PNPM_STORE_PATH=/app/.pnpm-store
 ENV CI=true
